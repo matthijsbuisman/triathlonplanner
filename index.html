@@ -35,7 +35,7 @@ h1{font-size:clamp(25px,7vw,34px);line-height:1.15;flex:1}
 #sub{color:var(--soft);margin-top:4px}#sub b{color:var(--ox);font-weight:600}
 .tabs{display:flex;flex-wrap:wrap;gap:4px;margin-top:14px;padding:4px;border-radius:14px;background:var(--track)}.tabs button{flex:1 1 auto;padding:6px 4px;border:0;background:transparent;font-weight:400}.tabs button[aria-pressed=true]{background:var(--moss);color:#fff;font-weight:600}
 #today{margin-top:12px}
-body:not([data-view=plan]) .v-plan,body:not([data-view=week]) .v-week,body:not([data-view=nu]) .v-nu,body:not([data-view=prof]) .v-prof,body[data-view=plan] .v-ag,body[data-view=prof] .v-ag{display:none!important}
+body:not([data-view=plan]) .v-plan,body:not([data-view=week]) .v-week,body:not([data-view=nu]) .v-nu,body:not([data-view=prof]) .v-prof,body:not([data-view=ros]) .v-ros,body[data-view=plan] .v-ag,body[data-view=prof] .v-ag{display:none!important}
 </style>
 <header><div class="w"><div class="top"><button id="prev" class="v-ag" aria-label="Vorige">←</button><h1 id="ttl" aria-live="polite"></h1><button id="next" class="v-ag" aria-label="Volgende">→</button></div>
 <p id="sub"></p><button id="today" class="v-ag"></button>
@@ -44,6 +44,14 @@ body:not([data-view=plan]) .v-plan,body:not([data-view=week]) .v-week,body:not([
 <style>
 main.w{padding-top:16px;padding-bottom:48px}
 #toast{position:sticky;top:8px;z-index:30}#toast>div{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--moss);color:#fff;border-radius:12px;padding:6px 6px 6px 14px;margin-bottom:14px}#undo{background:transparent;border:0;color:#fff;text-decoration:underline;white-space:nowrap}
+/* Rooster invullen */
+.d-vroeg{--b:light-dark(#f6dfa6,#5b4819)}.d-dag{--b:light-dark(#cfdde8,#2c4054)}.d-tussen{--b:light-dark(#e6c3b1,#5d3a2a)}.d-laat{--b:light-dark(#d8cbe2,#463655)}.d-nacht{--b:light-dark(#4a4436,#0c0a07);--i:#fff}.d-vrij{--b:var(--card)}
+#kwast{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px 0;background:var(--bg)}
+#kwast button,#mnd button{background:var(--b);color:var(--i,var(--ink))}#kwast button{padding:4px;font-weight:400}#kwast [aria-pressed=true]{outline:3px solid var(--moss);outline-offset:1px;font-weight:600}
+#mnd,#mndk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:640px}#mndk{margin:8px 0 4px;text-align:center;font-size:13px;color:var(--soft)}#kwast{max-width:640px}
+#mnd button{min-height:58px;padding:4px 0;border-color:var(--line);font-size:12px;font-weight:400;line-height:1.25;overflow:hidden}#mnd b{display:block;font-size:17px;font-weight:600}#mnd .nu{border:2px solid var(--mossx)}
+#rlet{max-width:640px}#rlet h3{margin-top:20px}#rlet button{display:block;width:100%;text-align:left;margin-top:8px;font-weight:400}#rmsg.err{color:var(--bad);font-weight:600}
+#rdlg{width:min(420px,calc(100% - 32px));padding:20px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px}#rdlg::backdrop{background:#0009}#rdl{max-height:40vh;overflow:auto;margin:12px 0;padding:0;list-style:none}#rdl li{padding:6px 0;border-top:1px solid var(--line)}
 /* Weekagenda */
 .cal{background:var(--card);border-radius:16px;padding:10px 8px 14px 0}
 .wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.cal .wd{margin-left:33px}
@@ -97,9 +105,14 @@ body.dragging #sheet{visibility:hidden}
 <div id="tot"></div><p class="note">Tik op een training voor de uitleg. Verplaatsen? Houd hem even vast en sleep hem. Met een muis kun je meteen slepen.</p>
 <p id="phase" style="margin-top:10px"></p><div id="left"></div>
 <details id="ros"><summary><span id="kindh">Diensten en soort week</span></summary><label id="kindl">Soort week<select id="kind"><option value="">Automatisch</option><option value="herstel">Herstelweek</option><option value="gewoon">Gewone week</option></select></label><div id="days"></div></details>
-<div class="act"><button id="copy">Kopieer week als tekst</button><button id="reset">Wis verplaatsingen</button></div>
+<div class="act"><button data-v="ros">Rooster invullen</button><button id="copy">Kopieer week als tekst</button><button id="reset">Wis verplaatsingen</button></div>
 <div id="sheet"></div></section>
 <p id="msg" role="status" class="note v-ag"></p>
+<section class="v-ros" aria-label="Rooster invullen"><p class="note">Kies een dienst en tik daarna op de dagen. Alles wordt meteen bewaard.</p>
+<div id="kwast" role="group" aria-label="Dienst kiezen"></div><div id="mndk" aria-hidden="true"></div><div id="mnd"></div>
+<div class="act"><button data-v="week" class="go">Klaar, naar Week</button><button id="rload">Rooster inladen uit bestand</button></div><p id="rmsg" role="status"></p><div id="rlet"></div>
+<dialog id="rdlg" aria-labelledby="rdh"><h2 id="rdh">Diensten aanpassen?</h2><p id="rdt" style="margin-top:8px"></p><ul id="rdl" tabindex="0"></ul><p class="note">Je schema, je vinkjes en wat je zelf hebt verplaatst, blijven bewaard.</p>
+<div class="act"><button id="rno">Annuleren</button><button id="rja" class="go">Ja, aanpassen</button></div></dialog></section>
 <section class="v-plan"><h2>Naar je wedstrijd</h2><p id="pt" style="margin-top:8px;max-width:68ch"></p><button id="pgo" data-v="prof" style="margin-top:14px">Naar Profiel</button><div id="rows"></div>
 <div id="goal"><h2 id="gh"></h2><div id="splits"></div><p id="verd"></p><p class="note" style="margin-top:8px">Ruwe schatting voor een vlak parcours. Wind, voeding en hitte tellen niet mee.</p></div></section>
 <div class="v-prof">
@@ -127,6 +140,7 @@ body.dragging #sheet{visibility:hidden}
 <label>Vaste rustdag<select id="rest"><option value="-1">Geen</option><option value="0">Maandag</option><option value="1">Dinsdag</option><option value="2">Woensdag</option><option value="3">Donderdag</option><option value="4">Vrijdag</option><option value="5">Zaterdag</option><option value="6">Zondag</option></select></label>
 <label>Reistijd enkele reis, min<input type="number" id="commute" min="0" max="150" step="5"></label>
 </div><p id="bad" role="alert"></p><h3>Tijden van je diensten</h3><div id="times"></div></section>
+<section id="roos" style="margin-top:34px"><h2>Jouw rooster</h2><p class="note" style="max-width:68ch;margin:8px 0 0">Vul je diensten per maand in, of laad een roosterbestand in.</p><div class="act"><button data-v="ros">Rooster invullen</button></div></section>
 <section id="schema" style="margin-top:34px"><h2>Jouw schema</h2>
 <p class="note" style="max-width:68ch;margin:8px 0 12px">Laat de app trainingen maken, of volg een schema dat je zelf inlaadt. Je rooster blijft hetzelfde als je wisselt.</p>
 <label style="max-width:420px">Welk schema volg je?<select id="bron"><option value="app">App maakt schema</option><option value="eigen">Mijn schema</option></select></label>
@@ -151,7 +165,7 @@ body.dragging #sheet{visibility:hidden}
 <table id="zt"><thead><tr><th scope="col">Zone</th><th scope="col">Hartslag</th><th scope="col">Fiets, watt</th><th scope="col">Loop, per km</th></tr></thead><tbody id="ztb"></tbody></table>
 <p id="zn" class="note"></p></section>
 <section id="uitleg"><h2>Zo deelt de planner in</h2>
-<ul><li>Lange en zware trainingen krijgen eerst een plek, op dagen met de meeste ruimte.</li><li>Na een nachtdienst, een korte nacht of als je “Moe” aanvinkt, komen er alleen rustige trainingen.</li><li>Vul je bij Profiel je opbouw in, dan groeien je uren en lange trainingen langzaam: uren hooguit 8% per opbouwweek.</li><li>In de opbouw worden je tempoblokken langzaam langer. Na een lange rit volgt een kort loopje, als daar tijd voor is.</li><li>Ongeveer elke acht weken krijg je een test voor fietsen, zwemmen en lopen. Vul de uitslag daarna zelf in bij Profiel.</li><li>Zware dagen worden zo veel mogelijk uit elkaar gezet.</li><li>Elke vierde week is lichter. Bij Week kun je dat per week zelf aanpassen. Richting de wedstrijd neemt de omvang af.</li><li>Wat niet past, wordt niet in je week gepropt maar apart getoond.</li><li>Volg je een eigen schema, dan staan je trainingen op de dagen uit dat schema. De app kiest een begintijd rond je dienst en waarschuwt als het niet past. Je versleept zo’n training zelf.</li><li>Verplaats je zelf een training, dan blijft de rest van die week staan. Verander je daarna een dienst, dan deelt de planner de andere trainingen opnieuw in. Wat je hebt afgevinkt, blijft staan.</li></ul>
+<ul><li>Lange en zware trainingen krijgen eerst een plek, op dagen met de meeste ruimte.</li><li>Na een nachtdienst, een korte nacht of als je “Moe” aanvinkt, komen er alleen rustige trainingen.</li><li>Vul je bij Profiel je opbouw in, dan groeien je uren en lange trainingen langzaam: uren hooguit 8% per opbouwweek.</li><li>In de opbouw worden je tempoblokken langzaam langer. Na een lange rit volgt een kort loopje, als daar tijd voor is.</li><li>Ongeveer elke acht weken krijg je een test voor fietsen, zwemmen en lopen. Vul de uitslag daarna zelf in bij Profiel.</li><li>Zware dagen worden zo veel mogelijk uit elkaar gezet.</li><li>Elke vierde week is lichter. Bij Week kun je dat per week zelf aanpassen. Richting de wedstrijd neemt de omvang af.</li><li>Wat niet past, wordt niet in je week gepropt maar apart getoond.</li><li>Je rooster vul je per maand in bij Rooster invullen. Je vindt die knop bij Week en Profiel.</li><li>Volg je een eigen schema, dan staan je trainingen op de dagen uit dat schema. De app kiest een begintijd rond je dienst en waarschuwt als het niet past. Je versleept zo’n training zelf.</li><li>Verplaats je zelf een training, dan blijft de rest van die week staan. Verander je daarna een dienst, dan deelt de planner de andere trainingen opnieuw in. Wat je hebt afgevinkt, blijft staan.</li></ul>
 <p class="note">Testversie met algemene vuistregels, nog niet gecontroleerd door een triathlontrainer. Het is een planningshulp, geen persoonlijk trainings- of medisch advies. Het eerste rooster, de wedstrijddatum en het zwemtempo zijn voorbeelden. Watts volgen uit je FTP. Looptempo’s volgen uit je drempeltempo, of uit je recente loop als je dat leeg laat. Je invoer blijft alleen in deze browser bewaard.</p></section>
 <section id="backup"><h2>Back-up</h2>
 <p>Bewaar al je instellingen en weken in een bestand. Ook je hartslagwaardes staan erin. Het bestand is niet beveiligd, dus bewaar het op een plek die alleen van jou is.</p>
@@ -405,6 +419,21 @@ const BN={zw:'Zwem',fi:'Fiets',lo:'Loop'};
 let last;
 const shOpt=(k,id,i)=>`<select id="${id}" data-r="${i}" aria-label="Dienst op ${DN[i]}"><option value="vrij">Vrij</option>${Object.keys(T0).map(q=>`<option value="${q}"${q===k?' selected':''}>${T0[q][0]}</option>`).join('')}</select>`;
 const moe=(on,id,i)=>`<label class="tired"><input type="checkbox" id="${id}" data-t="${i}"${on?' checked':''}>Moe</label>`;
+// Rooster invullen. mnd: eerste dag van de maand. kwast: de dienst die je met een tik invult.
+let mnd=new Date(new Date().getFullYear(),new Date().getMonth(),1),kwast='vroeg';
+const KORT=k=>k==='vrij'?'Vrij':T0[k][0].split(' ')[0],dienst=d=>week(mon(d)).r[(d.getDay()+6)%7];
+const zetDienst=(d,k)=>{const w=mon(d);(S.weeks[iso(w)]??=fresh()).r[(d.getDay()+6)%7]=k;for(const x of[w,add(w,7)])loose(S.weeks[iso(x)])};
+function rooster(){
+  const n=new Date(mnd.getFullYear(),mnd.getMonth()+1,0).getDate(),nu=iso(new Date()),W=[],let0=[],hier=cur;
+  $('kwast').innerHTML=[...Object.keys(T0),'vrij'].map(k=>`<button id="kw-${k}" data-kw="${k}" class="d-${k}" aria-pressed="${k===kwast}">${k==='vrij'?'Vrij':T0[k][0]}</button>`).join('');
+  $('mndk').innerHTML=DN.map(x=>`<span>${x.slice(0,2)}</span>`).join('');
+  $('mnd').innerHTML=Array.from({length:n},(_,i)=>{const d=add(mnd,i),k=dienst(d);return`<button id="rd-${iso(d)}" data-rd="${iso(d)}" class="d-${k}${iso(d)===nu?' nu':''}"${i?'':` style="grid-column:${(d.getDay()+6)%7+1}"`} aria-label="${DN[(d.getDay()+6)%7]} ${nf(d)}, ${k==='vrij'?'vrij':T0[k][0]}"><b>${i+1}</b>${KORT(k)}</button>`}).join('');
+  // Welke trainingen passen deze maand niet meer goed? Weken die al voorbij zijn, tellen niet mee.
+  for(let d=mon(mnd);d<=add(mnd,n-1);d=add(d,7))if(d>=mon(new Date()))W.push(d);
+  try{for(const d of W){cur=d;const P=plan(),w=week(d);for(const q of P.D)for(const x of q.items)if(x.warn&&!w.dn[x.id])let0.push([d,`${DN[q.i]} ${nf(add(d,q.i))}`,`${x.name}: ${x.warn.toLowerCase()}`]);
+    if(!eig()&&P.left.length)let0.push([d,`Week van ${nf(d)}`,`${P.left.length} ${P.left.length===1?'training past':'trainingen passen'} niet`])}}finally{cur=hier}
+  $('rlet').innerHTML=let0.length?`<h3>Let op</h3><p class="note">Tik erop om die week te openen. Daar kun je de training verslepen.</p>`+let0.map(([d,a,b])=>`<button data-w="${iso(d)}"><b>${a}</b><br>${b}</button>`).join(''):W.length?'<p class="note" style="margin-top:14px">Alle trainingen van deze maand passen rond je diensten.</p>':'';
+}
 function draw(){
   goal();zones();overview();const f=document.activeElement?.id,{p,D,left}=last=plan(),w=week(cur),td=mon(new Date()),nowI=+cur===+td?(new Date().getDay()+6)%7:-1;
   const all=D.flatMap(d=>d.items),wd=(on,v)=>D.map(d=>`<button id="${v}-${d.i}" data-day="${d.i}" class="${d.i===on?'on':''}"${v==='dd'?` aria-pressed="${d.i===on}"`:''} aria-label="${DN[d.i]} ${nf(add(cur,d.i))}">${DN[d.i].slice(0,2)}<b>${add(cur,d.i).getDate()}</b>${v==='dd'?`<span class="dots">${d.items.map(x=>`<i class="${x.sp}"></i>`).join('')}</span>`:''}</button>`).join('');
@@ -436,16 +465,16 @@ function draw(){
   const mo=D[sel+1]?.items[0];let rust='';
   if(mo&&d.k!=='vrij'&&!D[sel+1].carry){const e=m(S.times[d.k][1])+c,u=1440-e+mo.at;if(u<12*60)rust=`<br><span class="note">Dat is ${dur(u)} nadat je thuis bent.</span>`}
   $('mor').innerHTML=mo?`<b>Morgen ${hm(mo.at)}:</b> ${mo.name.toLowerCase()}, ${dur(tot(mo))}${rust}`:'';
-  head(nowI);
+  head(nowI);if(document.body.dataset.view==='ros')rooster();
   if(f&&$(f)&&document.activeElement!==$(f))$(f).focus({preventScroll:true});
 }
 function head(nowI){
   const v=document.body.dataset.view,{p,D}=last,w=week(cur),all=D.flatMap(d=>d.items),e=add(cur,6),wk=p.left>0?`<b>Nog ${p.left} ${p.left===1?'week':'weken'}</b>`:`<b>${p.n}</b>`,sm=a=>a.reduce((s,x)=>s+tot(x),0);
-  $('ttl').textContent=v==='plan'?'Seizoen':v==='prof'?'Profiel':v==='nu'?`${DN[sel]} ${nf(add(cur,sel))}`:cur.getMonth()===e.getMonth()?`${cur.getDate()} – ${nf(e)}`:`${nf(cur)} – ${nf(e)}`;
+  $('ttl').textContent=v==='ros'?(t=>t[0].toUpperCase()+t.slice(1))(mnd.toLocaleDateString('nl-NL',{month:'long',year:'numeric'})):v==='plan'?'Seizoen':v==='prof'?'Profiel':v==='nu'?`${DN[sel]} ${nf(add(cur,sel))}`:cur.getMonth()===e.getMonth()?`${cur.getDate()} – ${nf(e)}`:`${nf(cur)} – ${nf(e)}`;
   const todo=all.filter(x=>!w.dn[x.id]),it=D[sel].items;
   $('sub').innerHTML=v==='week'?`${!all.length?'Geen training':todo.length?`${all.length-todo.length} van ${all.length} klaar, nog ${dur(sm(todo))}`:'Alles klaar deze week'}. ${wk}`:v==='nu'?`${it.length?dur(sm(it))+' training':'Geen training'}. ${wk}`:'';
-  $('today').hidden=nowI>=0&&(v!=='nu'||sel===nowI);$('today').textContent=v==='nu'?'Naar vandaag':'Naar deze week';
-  $('prev').setAttribute('aria-label',v==='nu'?'Vorige dag':'Vorige week');$('next').setAttribute('aria-label',v==='nu'?'Volgende dag':'Volgende week');
+  $('today').hidden=v==='ros'||nowI>=0&&(v!=='nu'||sel===nowI);$('today').textContent=v==='nu'?'Naar vandaag':'Naar deze week';
+  $('prev').setAttribute('aria-label',v==='ros'?'Vorige maand':v==='nu'?'Vorige dag':'Vorige week');$('next').setAttribute('aria-label',v==='ros'?'Volgende maand':v==='nu'?'Volgende dag':'Volgende week');
 }
 // Waardes die leeg mogen blijven. okOpt controleert er één, optErr controleert of ze onderling kunnen kloppen.
 const NUM={lthr:[100,220],hmax:[120,230],hrest:[30,100],hnow:[1,20],hmaxw:[3,25]},TIM={thrp:[120,599],lbike:[20,480],lrun:[15,240]};
@@ -514,7 +543,9 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   const D=b.dataset;
   if(D.w){cur=parse(D.w);open=mvo=null;toast('');view('week');draw();scrollTo(0,0)}
-  if(D.v){view(D.v);open=mvo=null;draw();scrollTo(0,0)}
+  if(D.kw){kwast=D.kw;rooster()}
+  if(D.rd){const d=parse(D.rd);if(dienst(d)!==kwast){zetDienst(d,kwast);toast('');$('rmsg').textContent='';save();draw()}}
+  if(D.v){if(D.v==='ros'){const d=document.body.dataset.view==='week'?add(cur,3):new Date();mnd=new Date(d.getFullYear(),d.getMonth(),1);$('rmsg').textContent=''}view(D.v);open=mvo=null;draw();scrollTo(0,0)}
   if(D.day){sel=+D.day;mvo=null;if(document.body.dataset.view!=='nu'){view('nu');scrollTo(0,0)}draw()}
   if(D.b){if(skip){skip=false;return}open=open===D.b?null:D.b;mvo=null;draw()}
   if(D.x){const id=open;open=mvo=null;draw();$('b-'+id)?.focus({preventScroll:true})}
@@ -524,7 +555,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   if(b.id==='undo'&&undo){const u=undo,w=S.weeks[u.k];w.mv=u.mv;if(u.pos)w.pos=u.pos;else delete w.pos;toast('');save();draw()}
   if(D.c){const x=last.D.flatMap(d=>d.items).find(y=>y.id===D.c);try{await navigator.clipboard.writeText(icu(x,last.p));$('msg').textContent=x.name+' gekopieerd. Plak hem in Intervals.icu bij een nieuwe '+(x.sp==='fi'?'fietstraining':'looptraining')+'.';b.textContent='Gekopieerd'}catch{$('msg').textContent='Kopiëren lukt niet in deze weergave.';b.textContent='Kopiëren lukt hier niet'}}});
 // Bladeren: in de dag per dag, in de week per week.
-const move=n=>{if(document.body.dataset.view==='nu'){sel+=n;if(sel<0||sel>6){cur=add(cur,n*7);sel=(sel+7)%7}}else cur=add(cur,n*7);open=mvo=null;toast('');$('msg').textContent='';draw()};
+const move=n=>{if(document.body.dataset.view==='ros'){mnd=new Date(mnd.getFullYear(),mnd.getMonth()+n,1);$('rmsg').textContent='';draw();return}if(document.body.dataset.view==='nu'){sel+=n;if(sel<0||sel>6){cur=add(cur,n*7);sel=(sel+7)%7}}else cur=add(cur,n*7);open=mvo=null;toast('');$('msg').textContent='';draw()};
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('today').onclick=()=>{cur=mon(new Date());sel=(new Date().getDay()+6)%7;open=mvo=null;toast('');draw()};
 // Slepen in de week. Met een vinger eerst even vasthouden, anders zou je per ongeluk slepen tijdens het scrollen.
 let dr=null,skip=false;
@@ -606,7 +637,7 @@ function neemSchema(pl){
   S.plan=pl;S.bron='eigen';return mee;
 }
 let plek='bmsg';
-const bsay=(t,err)=>{$('bmsg').textContent=$('pmsg').textContent='';$(plek).textContent=t;$(plek).className=err?'err':''};
+const bsay=(t,err)=>{$('bmsg').textContent=$('pmsg').textContent=$('rmsg').textContent='';$(plek).textContent=t;$(plek).className=err?'err':''};
 let pending=null;
 const backup=async()=>{
   plek='bmsg';
@@ -625,6 +656,7 @@ $('bsave').onclick=backup;
 $('let').onclick=async e=>{
   if(e.target.id==='ll'){bzet(Date.now()-23*DAG);$('let').innerHTML=''}
   if(e.target.id==='lb'){await backup();const p=$('let').querySelector('p');if(!p)return;p.textContent=$('bmsg').textContent;if(!mis&&Date.now()-btijd()<DAG)$('let').querySelector('.act').remove()}};
+$('rload').onclick=()=>{plek='rmsg';bsay('');$('bfile').value='';$('bfile').click()};
 $('pload').onclick=()=>{plek='pmsg';bsay('');$('bfile').value='';$('bfile').click()};
 $('bload').onclick=()=>{plek='bmsg';bsay('');$('bfile').value='';$('bfile').click()};
 $('bfile').onchange=async()=>{
@@ -635,6 +667,15 @@ $('bfile').onchange=async()=>{
   try{o=JSON.parse(o)}catch{return bsay('Dit bestand is beschadigd of is geen back-up.'+no,1)}
   if(!isObj(o)||o.app!=='triathlonplanner')return bsay('Dit is geen back-up van de Triathlonplanner.'+no,1);
   if(o.versie!==1)return bsay('Deze back-up hoort bij een andere versie van de app.'+no,1);
+  if(o.soort==='rooster'){const r=o.rooster,ks=isObj(r)?Object.keys(r).sort():[];
+    if(!ks.length||ks.length>400||!ks.every(k=>isDate(k)&&(r[k]==='vrij'||Object.hasOwn(T0,r[k]))))return bsay('Dit rooster is niet compleet of bevat gegevens die niet kloppen.'+no,1);
+    const an=ks.filter(k=>dienst(parse(k))!==r[k]),t=k=>nf(parse(k));
+    if(plek!=='rmsg'){plek='rmsg';view('ros')}{const d=parse(an[0]||ks[0]);mnd=new Date(d.getFullYear(),d.getMonth(),1)}draw();scrollTo(0,0);
+    if(!an.length)return bsay(`Dit rooster, van ${t(ks[0])} tot en met ${t(ks.at(-1))}, staat al goed in de app. Er is niets veranderd.`);
+    nieuwR=an.map(k=>[k,r[k]]);$('rdt').textContent=`Dit rooster loopt van ${t(ks[0])} tot en met ${t(ks.at(-1))}. ${an.length===1?'Er verandert 1 dag':`Er veranderen ${an.length} dagen`}:`;
+    $('rdl').innerHTML=nieuwR.map(([k,v])=>`<li>${DN[(parse(k).getDay()+6)%7].slice(0,2)} ${t(k)}: ${KORT(dienst(parse(k)))} → <b>${KORT(v)}</b></li>`).join('');
+    $('rdlg').returnValue='';$('rdlg').showModal();return}
+  if(plek==='rmsg')return bsay('Dit is geen roosterbestand. Een schema of back-up laad je in bij Profiel.'+no,1);
   if(o.soort==='schema'){const pl=checkPlan(o.schema);if(!pl)return bsay('Dit schema is niet compleet of bevat gegevens die niet kloppen.'+no,1);
     const n=neemSchema(pl);open=mvo=null;toast('');save();draw();return mis?0:bsay(`Je schema “${pl.naam}” is ingeladen, met ${Object.keys(pl.weken).length} weken. Je rooster is gelijk gebleven.${n?` Afgevinkte trainingen die meegingen: ${n}.`:''}`)}
   if(plek==='pmsg')return bsay('Dit is een back-up, geen schema. Gebruik daarvoor de knop Back-up terugzetten onderaan.'+no,1);
@@ -643,6 +684,10 @@ $('bfile').onchange=async()=>{
   pending=data;const n=Object.keys(data.weeks).length;
   $('bdt').textContent=`Deze back-up is van ${made.toLocaleString('nl-NL',{dateStyle:'long',timeStyle:'short'})} en bevat ${n} ${n===1?'week':'weken'}. Al je huidige instellingen en weken worden vervangen. Dit kun je niet ongedaan maken, tenzij je eerst zelf een back-up opslaat.`;
   $('bdlg').returnValue='';$('bdlg').showModal()};
+let nieuwR=null;
+$('rno').onclick=()=>$('rdlg').close();$('rja').onclick=()=>$('rdlg').close('ja');
+$('rdlg').onclose=()=>{const r=nieuwR;nieuwR=null;if(!r)return;if($('rdlg').returnValue!=='ja')return bsay('Geannuleerd. Er is niets veranderd.');
+  for(const[k,v]of r)zetDienst(parse(k),v);toast('');save();draw();if(!mis)bsay(r.length===1?'1 dag is aangepast.':`${r.length} dagen zijn aangepast.`)};
 $('bno').onclick=()=>$('bdlg').close();
 $('byes').onclick=()=>$('bdlg').close('ja');
 $('bdlg').onclose=()=>{

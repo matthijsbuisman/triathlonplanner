@@ -27,11 +27,13 @@ h1{font-size:clamp(30px,6vw,46px);line-height:1.05;font-weight:800;max-width:17e
 .nav b{font-size:20px}
 #phase,#phase0{margin-top:12px;max-width:62ch}
 .tabs{display:flex;gap:8px;margin-top:18px}.tabs button{flex:1;max-width:170px;background:transparent;color:#fff;border:2px solid #ffffff80}.tabs button[aria-pressed=true]{background:var(--sun);color:#10243a;border-color:var(--sun)}
-body:not([data-view=week]) .v-week,body:not([data-view=nu]) .v-nu,body:not([data-view=prof]) .v-prof{display:none!important}
+.tabs button{padding:6px 4px}
+@media(max-width:420px){.tabs{gap:6px}.tabs button{font-size:15px}}
+body:not([data-view=plan]) .v-plan,body:not([data-view=week]) .v-week,body:not([data-view=nu]) .v-nu,body:not([data-view=prof]) .v-prof{display:none!important}
 #phase strong,#phase0 strong{background:var(--sun);color:#10243a;border-radius:5px;padding:1px 8px}
 </style>
 <header><div class="w"><h1>Je trainingsweek, passend om je diensten</h1>
-<div class="tabs" role="group" aria-label="Weergave"><button data-v="nu">Vandaag</button><button data-v="week">Week</button><button data-v="prof">Profiel</button></div>
+<div class="tabs" role="group" aria-label="Weergave"><button data-v="nu">Vandaag</button><button data-v="week">Week</button><button data-v="plan">Seizoen</button><button data-v="prof">Profiel</button></div>
 <p id="phase0"></p><div class="nav v-week"><button id="prev" aria-label="Vorige week">←</button><b id="wk"></b><button id="next" aria-label="Volgende week">→</button><button id="today">Deze week</button></div>
 <p id="phase" class="v-week" aria-live="polite"></p></div></header>
 <style>
@@ -61,12 +63,20 @@ main.w{padding-top:22px;padding-bottom:48px}
 <section class="v-nu"><h2 id="nuh" style="margin-bottom:14px"></h2><div id="nu"></div><p id="msg0" role="status" class="note"></p>
 <div id="goal"><h2 id="gh"></h2><div id="splits"></div><p id="verd"></p><p class="note" style="margin-top:8px">Ruwe schatting voor een vlak parcours. Wind, voeding en hitte tellen niet mee.</p></div></section>
 <div class="v-week"><label id="kindl">Soort week<select id="kind"><option value="">Automatisch</option><option value="herstel">Herstelweek</option><option value="gewoon">Gewone week</option></select></label><div id="tot"></div><div id="days"></div><div id="left"></div>
-<div class="act"><button id="copy">Kopieer week als tekst</button><button id="reset">Wis verplaatsingen</button></div><p id="msg" role="status" class="note"></p></div><div class="v-prof">
+<div class="act"><button id="copy">Kopieer week als tekst</button><button id="reset">Wis verplaatsingen</button></div><p id="msg" role="status" class="note"></p></div>
+<style>
+#rows{display:grid;gap:8px;margin-top:14px}
+.wk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:left;font-weight:400;padding:10px 12px}
+.wk[aria-current]{border:3px solid var(--pool)}.wk span:nth-child(2){text-align:right;font-weight:800}
+.wk small{grid-column:1/-1;font-size:14px;color:var(--soft)}.wk i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--zw)}.wk.rust i{background:var(--work)}
+</style>
+<section class="v-plan"><h2>Naar je wedstrijd</h2><p id="pt" style="margin-top:8px;max-width:68ch"></p><button id="pgo" data-v="prof" style="margin-top:14px">Naar Profiel</button><div id="rows"></div></section>
+<div class="v-prof">
 <style>
 #bad{color:light-dark(#b02a1b,#ff9b8c)}
 .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:16px 0 26px}
 .t{display:grid;grid-template-columns:minmax(0,1fr) 112px 112px;gap:8px;align-items:center;max-width:480px;margin-top:8px}.t input{padding:6px}
-#zones{margin-top:34px}#zones p{max-width:68ch}#badz{color:light-dark(#b02a1b,#ff9b8c);font-weight:600}
+#zones{margin-top:34px}#zones p{max-width:68ch}#badz,.badm{color:light-dark(#b02a1b,#ff9b8c);font-weight:600}
 #zt{width:100%;max-width:620px;border-collapse:collapse;font-size:15px;margin:10px 0}#zt th,#zt td{text-align:left;vertical-align:top;padding:9px 6px 9px 0;border-bottom:1px solid var(--line)}#zt thead th{font-size:13px;color:var(--soft)}#zt small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
 #uitleg{margin-top:34px}#uitleg ul{padding-left:20px;max-width:68ch}#uitleg p{max-width:68ch}
 #backup{margin-top:34px}#backup p{max-width:68ch}#backup h2{margin-bottom:8px}#backup .act button{flex:1 1 200px;max-width:300px;min-height:48px}
@@ -82,11 +92,19 @@ main.w{padding-top:22px;padding-bottom:48px}
 <label>Recente loop, afstand in km<input type="number" id="rkm" min="3" max="42.2" step="0.1"></label>
 <label>Recente loop, tijd (u:mm:ss)<input id="rt" placeholder="1:04:50"></label>
 <label>Zwemtempo wedstrijd per 100 m<input id="css" placeholder="2:00"></label>
-<label>Duurtraining, uur per week<input type="number" id="hours" min="3" max="20" step="0.5"></label>
+<label><span id="hoursl">Duurtraining, uur per week</span><input type="number" id="hours" min="3" max="20" step="0.5"></label>
 <label>Krachttrainingen per week<select id="str"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
 <label>Vaste rustdag<select id="rest"><option value="-1">Geen</option><option value="0">Maandag</option><option value="1">Dinsdag</option><option value="2">Woensdag</option><option value="3">Donderdag</option><option value="4">Vrijdag</option><option value="5">Zaterdag</option><option value="6">Zondag</option></select></label>
 <label>Reistijd enkele reis, min<input type="number" id="commute" min="0" max="150" step="5"></label>
 </div><p id="bad" role="alert"></p><h3>Tijden van je diensten</h3><div id="times"></div></section>
+<section id="opbouw" style="margin-top:34px"><h2>Jouw opbouw</h2>
+<p class="note" style="max-width:68ch">Vul in wat je nu echt doet en wat je kunt volhouden, zonder krachttraining. Bij Seizoen zie je dan een rustige opbouw tot je wedstrijd. Laat je de uren leeg, dan houdt de planner een vast aantal uren aan.</p>
+<div class="g" style="margin-bottom:10px">
+<label>Uren per week nu<input type="number" id="hnow" min="1" max="20" step="0.5"></label>
+<label>Uren per week maximaal<input type="number" id="hmaxw" min="3" max="25" step="0.5"></label>
+<label>Langste rit laatste weken (u:mm)<input id="lbike" inputmode="numeric" placeholder="2:00"></label>
+<label>Langste loop laatste weken (u:mm)<input id="lrun" inputmode="numeric" placeholder="1:15"></label>
+</div><p id="bado" class="badm" role="alert"></p></section>
 <section id="zones"><h2>Drempel en hartslag</h2>
 <p class="note">Deze waardes zijn niet verplicht. Weet je iets niet, laat het dan leeg.</p>
 <div class="g" style="margin-bottom:10px">
@@ -99,7 +117,7 @@ main.w{padding-top:22px;padding-bottom:48px}
 <table id="zt"><thead><tr><th scope="col">Zone</th><th scope="col">Hartslag</th><th scope="col">Fiets, watt</th><th scope="col">Loop, per km</th></tr></thead><tbody id="ztb"></tbody></table>
 <p id="zn" class="note"></p></section>
 <section id="uitleg"><h2>Zo deelt de planner in</h2>
-<ul><li>Lange en zware trainingen krijgen eerst een plek, op dagen met de meeste ruimte.</li><li>Na een nachtdienst, een korte nacht of als je “Moe” aanvinkt, komen er alleen rustige trainingen.</li><li>Zware dagen worden zo veel mogelijk uit elkaar gezet.</li><li>Elke vierde week is lichter. Bij Week kun je dat per week zelf aanpassen. Richting de wedstrijd neemt de omvang af.</li><li>Wat niet past, wordt niet in je week gepropt maar apart getoond.</li></ul>
+<ul><li>Lange en zware trainingen krijgen eerst een plek, op dagen met de meeste ruimte.</li><li>Na een nachtdienst, een korte nacht of als je “Moe” aanvinkt, komen er alleen rustige trainingen.</li><li>Vul je bij Profiel je opbouw in, dan groeien je uren en lange trainingen langzaam: uren hooguit 8% per opbouwweek.</li><li>Zware dagen worden zo veel mogelijk uit elkaar gezet.</li><li>Elke vierde week is lichter. Bij Week kun je dat per week zelf aanpassen. Richting de wedstrijd neemt de omvang af.</li><li>Wat niet past, wordt niet in je week gepropt maar apart getoond.</li></ul>
 <p class="note">Testversie met algemene vuistregels, nog niet gecontroleerd door een triathlontrainer. Het is een planningshulp, geen persoonlijk trainings- of medisch advies. Het eerste rooster, de wedstrijddatum en het zwemtempo zijn voorbeelden. Watts volgen uit je FTP. Looptempo’s volgen uit je drempeltempo, of uit je recente loop als je dat leeg laat. Je invoer blijft alleen in deze browser bewaard.</p></section>
 <section id="backup"><h2>Back-up</h2>
 <p>Bewaar al je instellingen en weken in een bestand. Ook je hartslagwaardes staan erin. Het bestand is niet beveiligd, dus bewaar het op een plek die alleen van jou is.</p>
@@ -121,32 +139,50 @@ const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const m=t=>{const[a,b]=t.split(':').map(Number);return a*60+b},hm=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
 const dur=x=>x<60?x+' min':Math.floor(x/60)+' u'+(x%60?' '+String(x%60).padStart(2,'0'):'');
 const r5=x=>Math.round(x/5)*5,nf=d=>d.toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
-let S={race:'2027-08-21',goalt:'11:30',ftp:265,rkm:15,rt:'1:04:50',css:'2:00',dist:'hele',hours:9,str:3,rest:6,commute:45,thrp:null,lthr:null,hmax:null,hrest:null,times:Object.fromEntries(Object.entries(T0).map(([k,v])=>[k,[v[1],v[2]]])),weeks:{}};
+let S={race:'2027-08-21',goalt:'11:30',ftp:265,rkm:15,rt:'1:04:50',css:'2:00',dist:'hele',hours:9,str:3,rest:6,commute:45,thrp:null,lthr:null,hmax:null,hrest:null,hnow:null,hmaxw:null,lbike:null,lrun:null,start:null,times:Object.fromEntries(Object.entries(T0).map(([k,v])=>[k,[v[1],v[2]]])),weeks:{}};
 let cur=mon(new Date());
 const fresh=()=>({r:Array(7).fill('vrij'),t:Array(7).fill(false),mv:{},dn:{}});
 const week=d=>S.weeks[iso(d)]||fresh();
 const own=()=>S.weeks[iso(cur)]??=fresh();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 
-function phase(){
-  const race=parse(S.race),left=Math.round((mon(race)-cur)/6048e5),tp={kwart:1,halve:2,hele:3}[S.dist];
+function phase(d=cur){
+  const race=parse(S.race),left=Math.round((mon(race)-d)/6048e5),tp={kwart:1,halve:2,hele:3}[S.dist];
   if(left<0)return{n:'Na de wedstrijd',f:.4,left,q:0,txt:'Herstel rustig en kies je volgende doel.'};
   if(left===0)return{n:'Wedstrijdweek',f:.3,left,q:0,race:(race.getDay()+6)%7,txt:'Kort en fris houden.'};
   if(left<tp)return{n:'Afbouwen',f:left===1?.55:.7,left,q:1,taper:1,txt:'Minder uren, wel wat tempo.'};
-  const auto=(left-tp)%4===3,h=week(cur).h;
+  const auto=(left-tp)%4===3,h=week(d).h;
   if(h?h==='herstel':auto)return{auto,n:'Herstelweek',f:.65,left,q:0,txt:'Bewust minder, zodat je volgende week weer kunt opbouwen.'};
   if(left<tp+8)return{auto,n:'Specifiek',f:1,left,q:3,txt:'Trainen op wedstrijdtempo.'};
   if(left<tp+18)return{auto,n:'Opbouw',f:.95,left,q:2,txt:'Langere duur en stevige tempo’s.'};
   return{auto,n:'Basis',f:.85,left,q:1,txt:'Rustige uren maken en techniek verbeteren.'};
 }
+// Opbouw van het seizoen. Alles in minuten: [uren per week, lange rit, lange loop].
+const LONG={kwart:[135,75],halve:[210,110],hele:[330,150]};
+function season(){
+  if(!S.hnow||!S.hmaxw)return null;
+  const end=mon(parse(S.race)),W=[],now=S.hnow*60,small=S.hnow<7,[tb,tr]=LONG[S.dist];
+  for(let d=parse(S.start||iso(mon(new Date())));d<=end&&W.length<160;d=add(d,7))W.push({d,p:phase(d)});
+  if(!W.length)return null;
+  const build=p=>p.auto!=null&&p.n!=='Herstelweek',n=Math.max(1,W.filter(x=>build(x.p)).length-1);
+  const from=[now,Math.min(tb,S.lbike?sec(S.lbike):now*(small?.36:.3)),Math.min(tr,S.lrun?sec(S.lrun):now*(small?.24:.18))];
+  const step=[S.hmaxw*60,tb,tr].map((g,i)=>Math.max(0,g-from[i])/n),cap=[1.08,1.1,1.08];
+  const mk=(p,lv)=>{const b=build(p),rec=p.n==='Herstelweek',H=p.left===0?Math.min(180,lv[0]*p.f):lv[0]*(b?1:rec?.7:p.f),lf=b?1:rec?.75:p.left===1?.4:.6;
+    return{H,base:lv[0]/60,ride:Math.min(lv[1]*lf,H*.4),run:Math.min(lv[2]*lf,H*.3)}};
+  let lv=from,first=true;
+  for(const x of W){if(build(x.p)){if(!first)lv=lv.map((v,i)=>Math.min(v+step[i],v*cap[i]));first=false}Object.assign(x,mk(x.p,lv))}
+  return{W,mk,from,peak:lv[0]/60};
+}
+const weekPlan=d=>{const s=season();return s&&(s.W.find(x=>+x.d===+d)||s.mk(phase(d),s.from))};
 function sessions(p){
-  const H=S.hours*60*p.f,L=[],a=(id,sp,name,d,o={})=>L.push({id,sp,name,want:Math.max(30,r5(d)),...o});
+  const z=weekPlan(cur),small=(z?z.base:S.hours)<7,H=z?z.H:S.hours*60*p.f;
+  const ride=z?z.ride:small?H*.36:Math.min(360,H*.3),run=z?z.run:small?H*.24:Math.min(150,H*.18),k=z?(H-ride-run)/(small?.4:.52):H,L=[],a=(id,sp,name,d,o={})=>L.push({id,sp,name,want:Math.max(30,r5(d)),...o});
   const qr=['Rustig, met 5 versnellingen van 20 sec','10 × 1 min vlot, 1 min rustig','5 × 4 min stevig, 3 min rustig','3 × 10 min op wedstrijdtempo'][p.q];
   const qb=['Rustig, hoge trapfrequentie','4 × 5 min stevig, 3 min rustig','3 × 12 min stevig, 5 min rustig','3 × 20 min op wedstrijdtempo'][p.q];
   const rn=p.q?'Looptraining tempo':'Loop met versnellingen',hard=p.q>0,n=p.race!=null?0:p.left<0?0:p.taper?Math.min(1,S.str):S.str;
   if(p.race!=null||p.left<0){a('b1','fi','Losfietsen',H*.4,{txt:'Heel rustig'});a('r1','lo','Loslopen',H*.25,{txt:'Heel rustig'});a('s1','zw','Loszwemmen',H*.25,{txt:'Rustig, let op techniek'})}
-  else if(S.hours<7){a('b1','fi','Lange rit',H*.36,{long:1,txt:'Rustig, je kunt nog praten'});a('r1','lo','Lange duurloop',H*.24,{long:1,txt:'Rustig tempo'});a('r2','lo',rn,H*.16,{hard,txt:qr});a('s1','zw','Zwemmen techniek en duur',H*.24,{txt:'Techniek, daarna rustige blokken'})}
-  else{a('b1','fi','Lange rit',Math.min(360,H*.3),{long:1,txt:'Rustig, oefen ook je voeding'});a('r1','lo','Lange duurloop',Math.min(150,H*.18),{long:1,txt:'Rustig tempo'});a('b2','fi',p.q?'Fietstraining tempo':'Rustige fietstraining',H*.15,{hard,txt:qb});a('r2','lo',rn,H*.1,{hard,txt:qr});a('s1','zw','Zwemmen duur',H*.1,{txt:'Langere rustige blokken'});a('s2','zw','Zwemmen techniek',H*.09,{txt:'Techniek en korte stukken'});a('r3','lo','Rustige loop',H*.08,{txt:'Echt rustig'})}
+  else if(small){a('b1','fi','Lange rit',ride,{long:1,txt:'Rustig, je kunt nog praten'});a('r1','lo','Lange duurloop',run,{long:1,txt:'Rustig tempo'});a('r2','lo',rn,k*.16,{hard,txt:qr});a('s1','zw','Zwemmen techniek en duur',k*.24,{txt:'Techniek, daarna rustige blokken'})}
+  else{a('b1','fi','Lange rit',ride,{long:1,txt:'Rustig, oefen ook je voeding'});a('r1','lo','Lange duurloop',run,{long:1,txt:'Rustig tempo'});a('b2','fi',p.q?'Fietstraining tempo':'Rustige fietstraining',k*.15,{hard,txt:qb});a('r2','lo',rn,k*.1,{hard,txt:qr});a('s1','zw','Zwemmen duur',k*.1,{txt:'Langere rustige blokken'});a('s2','zw','Zwemmen techniek',k*.09,{txt:'Techniek en korte stukken'});a('r3','lo','Rustige loop',k*.08,{txt:'Echt rustig'})}
   for(let i=1;i<=n;i++)a('k'+i,'kr','Kracht '+i,p.f<.8?35:45,{txt:p.f<.8||p.q===3?'Lichter: minder sets, niet tot falen':['Benen en core','Rug en schouders','Hele lichaam','Core en stabiliteit'][i-1]});
   return L;
 }
@@ -232,7 +268,7 @@ function plan(){
 const mvSel=(x,i)=>`<select id="mv-${x.id}" data-mv="${x.id}" aria-label="Dag voor ${x.name}">${i<0?'<option value="">Kies een dag</option>':''}${DN.map((n,j)=>`<option value="${j}"${j===i?' selected':''}>${n}</option>`).join('')}</select>`;
 let last;
 function draw(){
-  today();zones();const f=document.activeElement?.id,{p,D,left}=last=plan(),w=week(cur);
+  today();zones();overview();const f=document.activeElement?.id,{p,D,left}=last=plan(),w=week(cur);
   $('wk').textContent=nf(cur)+' – '+nf(add(cur,6));
   const short=p.left>0&&p.left<{kwart:8,halve:12,hele:20}[S.dist]&&iso(cur)===iso(mon(new Date()));
   $('phase').innerHTML=`<strong>${p.n}</strong> ${p.left>0?`Nog ${p.left} ${p.left===1?'week':'weken'} tot je wedstrijd. `:''}${p.txt}${short?' Let op: dit is een korte voorbereiding voor deze afstand.':''}`;
@@ -248,10 +284,21 @@ ${d.items.map(x=>`<div class="s ${x.sp}${w.dn[x.id]?' done':''}"><input type="ch
   $('left').innerHTML=left.length?`<h2 style="margin-top:24px">Past deze week niet</h2><p class="note">Sla deze gerust over, of zet ze zelf op een dag.</p>`+left.map(x=>`<div class="s ${x.sp}"><span></span><div><b>${x.name}</b>, ${dur(x.want)}<p>${x.txt}</p></div>${mvSel(x,-1)}</div>`).join(''):'';
   if(f&&$(f)&&document.activeElement!==$(f))$(f).focus({preventScroll:true});
 }
-// Waardes die leeg mogen blijven. okOpt controleert er één, hrOrder controleert of de hartslagen onderling kunnen kloppen.
-const HR={lthr:[100,220],hmax:[120,230],hrest:[30,100]};
-const okOpt=(k,v)=>k==='thrp'?typeof v==='string'&&/^[2-9]:[0-5]\d$/.test(v):Number.isInteger(v)&&v>=HR[k][0]&&v<=HR[k][1];
-const hrOrder=o=>{const a=[o.hrest,o.lthr,o.hmax].filter(x=>x!=null);return a.every((x,i)=>!i||a[i-1]<x)};
+// Waardes die leeg mogen blijven. okOpt controleert er één, optErr controleert of ze onderling kunnen kloppen.
+const NUM={lthr:[100,220],hmax:[120,230],hrest:[30,100],hnow:[1,20],hmaxw:[3,25]},TIM={thrp:[120,599],lbike:[20,480],lrun:[15,240]};
+const OPB=['hnow','hmaxw','lbike','lrun'],OPT=[...Object.keys(NUM),...Object.keys(TIM)];
+const okOpt=(k,v)=>TIM[k]?typeof v==='string'&&/^\d:[0-5]\d$/.test(v)&&sec(v)>=TIM[k][0]&&sec(v)<=TIM[k][1]:typeof v==='number'&&v>=NUM[k][0]&&v<=NUM[k][1]&&Number.isInteger(OPB.includes(k)?v*2:v);
+const optErr=o=>{const a=[o.hrest,o.lthr,o.hmax].filter(x=>x!=null);
+  if(!a.every((x,i)=>!i||a[i-1]<x))return'Dit past niet bij je andere hartslagen. Je hartslag in rust is het laagst, dan komt je drempelhartslag en je maximale hartslag is het hoogst.';
+  return o.hnow!=null&&o.hmaxw!=null&&o.hnow>o.hmaxw?'Je maximale uren kunnen niet lager zijn dan je uren nu.':''};
+const uur=x=>(Math.round(x/30)/2).toLocaleString('nl-NL')+' uur';
+function overview(){
+  const s=season();$('hours').disabled=!!s;$('hoursl').textContent=s?'Duurtraining: volgt nu uit Jouw opbouw':'Duurtraining, uur per week';$('pgo').hidden=!!s;
+  if(!s){$('rows').innerHTML='';$('pt').textContent=S.hnow&&S.hmaxw?'Je wedstrijd is al geweest. Kies bij Profiel een nieuwe wedstrijddatum.':'Vul bij Profiel onder Jouw opbouw in hoeveel uur je nu traint en hoeveel uur je maximaal kunt. Dan zie je hier je opbouw per week.';return}
+  const now=mon(new Date()),W=s.W.filter(x=>x.d>=now),top=Math.max(...s.W.map(x=>x.H));
+  $('pt').textContent=`Van ${uur(s.from[0])} naar ${uur(s.peak*60)} duurtraining per week. Krachttraining komt daar nog bij. Tik op een week om hem te openen.`+(s.peak<S.hmaxw-.25?` Je maximum van ${uur(S.hmaxw*60)} haal je niet, omdat de opbouw dan te snel zou gaan.`:'')+' Wat door je diensten niet past, zie je bij die week.';
+  $('rows').innerHTML=W.map(x=>`<button class="wk${x.p.auto==null||x.p.n==='Herstelweek'?' rust':''}" id="w-${iso(x.d)}" data-w="${iso(x.d)}"${+x.d===+now?' aria-current="date"':''}><span>${nf(x.d)} – ${nf(add(x.d,6))}</span><span>${uur(x.H)}</span><small><b>${x.p.n}</b>${+x.d===+now?', deze week':''}. ${x.p.left===0?'Wedstrijd op '+DN[x.p.race].toLowerCase():`Lange rit ${dur(r5(x.ride))}, lange loop ${dur(r5(x.run))}`}</small><i style="width:${x.H/top*100}%"></i></button>`).join('');
+}
 function zones(){
   const N=['Herstel','Rustige duur','Tempo','Drempel','Boven drempel'],R=Math.round,thr=level().thr;
   // Vier grenzen geven vijf zones. up: hoger is zwaarder (hartslag, watt).
@@ -265,7 +312,7 @@ function zones(){
 }
 const view=v=>{document.body.dataset.view=v;document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))};
 function fields(){
-  for(const k of['race','dist','hours','str','rest','commute','goalt','ftp','rkm','rt','css','thrp','lthr','hmax','hrest'])$(k).value=S[k]??'';
+  for(const k of['race','dist','hours','str','rest','commute','goalt','ftp','rkm','rt','css',...OPT])$(k).value=S[k]??'';
   $('times').innerHTML=Object.keys(T0).map(k=>`<div class="t"><span>${T0[k][0]}</span>${[0,1].map(j=>`<input type="time" id="tm-${k}-${j}" data-tm="${k}" data-j="${j}" value="${S.times[k][j]}" aria-label="${T0[k][0]} ${j?'eind':'begin'}">`).join('')}</div>`).join('');
 }
 function go(st){
@@ -285,14 +332,15 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   else if(['goalt','rt','css'].includes(t.id)){
     const v=t.value.trim().replace(/[.,]/g,':'),re={goalt:/^\d{1,2}:[0-5]\d$/,rt:/^(\d{1,2}:)?[0-5]?\d:[0-5]\d$/,css:/^[1-4]:[0-5]\d$/}[t.id],good=re.test(v)&&sec(v)>0;
     $('bad').textContent=good?'':'Die tijd herken ik niet. Gebruik bijvoorbeeld '+t.placeholder+'.';if(good)S[t.id]=v;t.value=S[t.id]}
-  else if(t.id==='thrp'||HR[t.id]){
-    const k=t.id,s=t.value.trim().replace(/[.,]/g,':'),v=s===''?null:k==='thrp'?s:+t.value;
-    const e=t.validity.badInput||v!==null&&!okOpt(k,v)?(k==='thrp'?'Dat tempo herken ik niet. Gebruik bijvoorbeeld 5:00.':`Vul een heel getal in van ${HR[k][0]} tot en met ${HR[k][1]}.`):!hrOrder({...S,[k]:v})?'Dit past niet bij je andere hartslagen. Je hartslag in rust is het laagst, dan komt je drempelhartslag en je maximale hartslag is het hoogst.':'';
-    $('badz').textContent=e&&e+' Je oude waarde blijft staan.';if(!e)S[k]=v;t.value='';t.value=S[k]??''}
+  else if(OPT.includes(t.id)){
+    const k=t.id,opb=OPB.includes(k),s=t.value.trim().replace(/[.,]/g,':'),v=s===''?null:TIM[k]?s:+t.value;
+    const e=t.validity.badInput||v!==null&&!okOpt(k,v)?(k==='thrp'?'Dat tempo herken ik niet. Gebruik bijvoorbeeld 5:00.':TIM[k]?`Die tijd kan ik niet gebruiken. Vul uren en minuten in, bijvoorbeeld ${t.placeholder}, van ${dur(TIM[k][0])} tot en met ${dur(TIM[k][1])}.`:`Vul een ${opb?'heel of half':'heel'} getal in van ${NUM[k][0]} tot en met ${NUM[k][1]}.`):optErr({...S,[k]:v});
+    $(opb?'bado':'badz').textContent=e&&e+' Je oude waarde blijft staan.';if(!e){S[k]=v;if(opb)S.start=iso(mon(new Date()))}t.value='';t.value=S[k]??''}
   else if(['hours','str','rest','commute','ftp','rkm'].includes(t.id)){let v=t.value===''?S[t.id]:+t.value;if(t.min!==undefined&&t.min!=='')v=Math.min(+t.max,Math.max(+t.min,v));S[t.id]=v;t.value=v}
   else return;
   save();draw()});
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.w){cur=parse(b.dataset.w);draw();view('week');scrollTo(0,0)}
   if(b.dataset.v){view(b.dataset.v);scrollTo(0,0)}
   if(b.dataset.c){const x=now.D.flatMap(d=>d.items).find(y=>y.id===b.dataset.c);try{await navigator.clipboard.writeText(icu(x,now.p));$('msg0').textContent=x.name+' gekopieerd. Plak hem in Intervals.icu bij een nieuwe '+(x.sp==='fi'?'fietstraining':'looptraining')+'.';b.textContent='Gekopieerd'}catch{$('msg0').textContent='Kopiëren lukt niet in deze weergave.'}}});
 $('prev').onclick=()=>{cur=add(cur,-7);draw()};$('next').onclick=()=>{cur=add(cur,7);draw()};$('today').onclick=()=>{cur=mon(new Date());draw()};
@@ -307,8 +355,9 @@ function checkData(o){
   const c={race:o.race,dist:o.dist,times:{},weeks:{}};
   for(const[k,re]of Object.entries({goalt:/^\d{1,2}:[0-5]\d$/,rt:/^(\d{1,2}:)?[0-5]?\d:[0-5]\d$/,css:/^[1-4]:[0-5]\d$/})){if(typeof o[k]!=='string'||!re.test(o[k])||!(sec(o[k])>0))return null;c[k]=o[k]}
   for(const[k,[a,b,whole]]of Object.entries({ftp:[80,500],rkm:[3,42.2],hours:[3,20],commute:[0,150],str:[0,4,1],rest:[-1,6,1]})){const v=o[k];if(typeof v!=='number'||!(v>=a&&v<=b)||whole&&!Number.isInteger(v))return null;c[k]=v}
-  for(const k of['thrp','lthr','hmax','hrest']){const v=o[k]??null;if(v!==null&&!okOpt(k,v))return null;c[k]=v}
-  if(!hrOrder(c))return null;
+  for(const k of OPT){const v=o[k]??null;if(v!==null&&!okOpt(k,v))return null;c[k]=v}
+  c.start=o.start??null;
+  if(optErr(c)||c.start!==null&&(!isDate(c.start)||iso(mon(parse(c.start)))!==c.start))return null;
   for(const k of Object.keys(T0)){const t=o.times[k];if(!Array.isArray(t)||t.length!==2||!t.every(x=>typeof x==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(x)))return null;c.times[k]=[...t]}
   for(const[k,w]of Object.entries(o.weeks)){
     if(!isDate(k)||iso(mon(parse(k)))!==k||!isObj(w)||!isObj(w.mv)||!isObj(w.dn))return null;
@@ -349,7 +398,7 @@ $('bdlg').onclose=()=>{
   const data=pending;pending=null;if(!data)return;
   if($('bdlg').returnValue!=='ja')return bsay('Geannuleerd. Er is niets veranderd.');
   try{localStorage.setItem(KEY,JSON.stringify(data))}catch{return bsay('Je browser kan de gegevens niet bewaren. Er is niets veranderd.',1)}
-  S=data;$('bad').textContent=$('badz').textContent='';fields();draw();bsay('Je back-up is teruggezet.')};
+  S=data;$('bad').textContent=$('badz').textContent=$('bado').textContent='';fields();draw();bsay('Je back-up is teruggezet.')};
 const h=window.claude?.hot;h?.snapshot?.(()=>({S,cur:iso(cur),view:document.body.dataset.view}));
 view('nu');h?.ready?h.ready(go):go(h?.data??{});
 }

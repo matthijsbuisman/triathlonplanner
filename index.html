@@ -4,6 +4,8 @@
 <title>Triathlonplanner voor wisseldiensten</title>
 <meta name="claude:search" content="Trainingsplanner voor triatleten met wisselende diensten. Je kiest per dag een dienst en krijgt een weekindeling voor zwemmen, fietsen en lopen, getekend op een tijdlijn van 24 uur. Met de training van vandaag in stappen, een streeftijd per onderdeel en kopieerbare trainingen voor Intervals.icu. Een weekplanner of trainingsschema op basis van je werkrooster.">
 <style>
+@font-face{font-family:Figtree;font-weight:400 600;font-display:swap;src:url(fonts/figtree.woff2) format('woff2')}
+@font-face{font-family:Literata;font-weight:400;font-display:swap;src:url(fonts/literata.woff2) format('woff2')}
 :root{color-scheme:light dark;--bg:light-dark(#f1eee6,#1b1813);--card:light-dark(#fbf9f4,#28231a);--ink:light-dark(#23211b,#f1ecdf);--soft:light-dark(#5f5b4f,#bdb4a1);--line:light-dark(#c8c1b5,#4d4636);--edge:light-dark(#8d8574,#7d745f);--track:light-dark(#e2dacb,#383124);--work:light-dark(#d9cfbe,#4d4534);--now:light-dark(#e6e9d8,#2d3320);--moss:light-dark(#48562a,#5a6a34);--mossx:light-dark(#48562a,#b4c386);--ox:light-dark(#8d4f38,#e0a084);--bad:light-dark(#a3311c,#ff9b8c);--badbg:light-dark(#f3ddd2,#4a2419);--badtx:light-dark(#6e2f1a,#ffd0c0);
 --zw:light-dark(#3f5a73,#4a6985);--fi:light-dark(#56652f,#5f7034);--lo:light-dark(#9c5b42,#a05c42);--zwt:light-dark(#e1e7ec,#22303c);--fit:light-dark(#e6e9d8,#2c331c);--lot:light-dark(#f3e2da,#3d261d);--zwd:light-dark(#2c4358,#bcd2e6);--fid:light-dark(#3e4a20,#cbd9a0);--lod:light-dark(#74402c,#f0bda7);--serif:Literata,Georgia,serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -21,7 +23,10 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600}
 .note{font-size:14px;color:var(--soft)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Literata:opsz,wght@7..72,400&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icoon-192.png"><link rel="apple-touch-icon" href="icons/icoon-180.png">
+<meta name="apple-mobile-web-app-title" content="Triathlon">
+<meta name="theme-color" content="#f1eee6" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#1b1813" media="(prefers-color-scheme:dark)">
 </head><body data-view="nu">
 <style>
 header{padding-top:20px}
@@ -71,6 +76,7 @@ body.dragging #sheet{visibility:hidden}
 .cb ol{list-style:none;margin:0;padding:0;display:grid;gap:7px}.cb li{display:grid;grid-template-columns:88px minmax(0,1fr);gap:8px;line-height:1.4}.cb li b{font-weight:600}.cb small{display:block;font-size:15px;color:var(--soft)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.two>.all{grid-column:1/-1}.undone{color:var(--mossx);border-color:var(--mossx)}
 /* Dagagenda */
+#let>div{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:12px 14px;margin-bottom:14px;max-width:640px}#let .act{margin:10px 0 0}#let .err{border-color:var(--bad)}
 #nu{max-width:640px;display:grid;gap:8px}
 #ds{max-width:640px;margin-bottom:12px}
 .set{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;max-width:640px;margin-bottom:12px}
@@ -85,7 +91,7 @@ body.dragging #sheet{visibility:hidden}
 .wk[aria-current]{border:2px solid var(--mossx)}.wk span:nth-child(2){text-align:right;font-weight:600}
 .wk small{grid-column:1/-1;font-size:14px;color:var(--soft)}.wk i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--fi)}.wk.rust i{background:var(--edge)}
 </style>
-<main class="w"><div id="toast" class="v-ag" role="status"></div>
+<main class="w"><div id="let" role="status"></div><div id="toast" class="v-ag" role="status"></div>
 <section class="v-nu" aria-label="Dagagenda"><div id="ds" class="wd"></div><div id="dset" class="set"></div><div id="nu"></div><p id="mor"></p></section>
 <section class="v-week" aria-label="Weekagenda"><div class="cal"><div id="wh" class="wd"></div><div class="hr" id="hr"><div id="grid"></div></div></div>
 <div id="tot"></div><p class="note">Tik op een training voor de uitleg. Verplaatsen? Houd hem even vast en sleep hem. Met een muis kun je meteen slepen.</p>
@@ -168,7 +174,15 @@ let cur=mon(new Date());
 const fresh=()=>({r:Array(7).fill('vrij'),t:Array(7).fill(false),mv:{},dn:{}});
 const week=d=>S.weeks[iso(d)]||fresh();
 const own=()=>S.weeks[iso(cur)]??=fresh();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+// Bewaart je gegevens. Lukt dat niet, dan zie je een melding. Vraagt je telefoon ook om ze niet zomaar op te ruimen.
+let mis=false,gevraagd=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));if(mis){mis=false;$('let').innerHTML=''}hou()}catch{mis=true;letop('<b>Bewaren is mislukt.</b> Je laatste wijziging gaat verloren als je de app sluit. Maak nu een back-up.',1)}};
+const hou=()=>{if(!gevraagd){gevraagd=true;navigator.storage?.persist?.().catch(()=>{})}if(!btijd())bzet(Date.now())};
+// Herinnert je elke 30 dagen aan een back-up. "Later" wacht 7 dagen.
+const BK='wisseldienst-planner-backup',DAG=864e5;
+const btijd=()=>{try{return +localStorage.getItem(BK)||0}catch{return 0}},bzet=t=>{try{localStorage.setItem(BK,t)}catch{}};
+const letop=(t,err)=>{$('let').innerHTML=`<div${err?' class="err"':''}><p>${t}</p><div class="act"><button id="lb">Back-up opslaan</button>${err?'':'<button id="ll">Later</button>'}</div></div>`};
+const herinner=()=>{const t=btijd();if(!mis&&t&&Date.now()-t>=30*DAG)letop('Je hebt al een maand geen back-up gemaakt. Zo raak je niets kwijt als er iets met je telefoon gebeurt.')};
 
 function phase(d=cur){
   const race=parse(S.race),left=Math.round((mon(race)-d)/6048e5),tp={kwart:1,halve:2,hele:3}[S.dist];
@@ -418,10 +432,10 @@ function fields(){
   $('times').innerHTML=Object.keys(T0).map(k=>`<div class="t"><span>${T0[k][0]}</span>${[0,1].map(j=>`<input type="time" id="tm-${k}-${j}" data-tm="${k}" data-j="${j}" value="${S.times[k][j]}" aria-label="${T0[k][0]} ${j?'eind':'begin'}">`).join('')}</div>`).join('');
 }
 function go(st){
-  let had=false;try{const o=st?.S||JSON.parse(localStorage.getItem(KEY));if(o?.weeks&&o.times){if(o.race==='2027-08-14')o.race=S.race;S={...S,...o};had=true}}catch{}
+  let had=false;try{const o=st?.S||JSON.parse(localStorage.getItem(KEY));if(o?.weeks&&o.times){S={...S,...o};had=true}}catch{}
   if(st?.cur)cur=parse(st.cur);if(st?.sel!=null)sel=st.sel;if(st?.view)view(st.view);
   if(!had)S.weeks[iso(cur)]={...fresh(),r:['vroeg','laat','laat','nacht','vrij','vrij','vrij']};
-  fields();draw();
+  fields();draw();if(had){hou();herinner()}
 }
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   if(t.id==='kind'){if(t.value)own().h=t.value;else delete own().h;replan([iso(cur)])}
@@ -508,13 +522,22 @@ function checkData(o){
 }
 const bsay=(t,err)=>{$('bmsg').textContent=t;$('bmsg').className=err?'err':''};
 let pending=null;
-$('bsave').onclick=()=>{
+const backup=async()=>{
   const data=checkData(S);
   if(!data)return bsay('Er is geen back-up gemaakt, want een van je instellingen klopt niet. Controleer vooral je wedstrijddatum.',1);
   const name=`triathlonplanner-backup-${iso(new Date())}.json`,a=document.createElement('a');
-  const url=URL.createObjectURL(new Blob([JSON.stringify({app:'triathlonplanner',versie:1,gemaakt:new Date().toISOString(),gegevens:data},null,2)],{type:'application/json'}));
-  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  const file=new File([JSON.stringify({app:'triathlonplanner',versie:1,gemaakt:new Date().toISOString(),gegevens:data},null,2)],name,{type:'application/json'});
+  // Op een telefoon die dat kan, kies je zelf waar de back-up heen gaat.
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){
+    try{await navigator.share({files:[file]});bzet(Date.now());return bsay(`Je back-up heet ${name}. Kijk of hij staat waar je hem hebt bewaard.`)}
+    catch(e){if(e.name==='AbortError')return bsay('Geannuleerd. Er is geen back-up gemaakt.')}}
+  const url=URL.createObjectURL(file);
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);bzet(Date.now());
   bsay(`Je back-up heet ${name}. Kijk bij je downloads of hij er staat.`)};
+$('bsave').onclick=backup;
+$('let').onclick=async e=>{
+  if(e.target.id==='ll'){bzet(Date.now()-23*DAG);$('let').innerHTML=''}
+  if(e.target.id==='lb'){await backup();const p=$('let').querySelector('p');if(!p)return;p.textContent=$('bmsg').textContent;if(!mis&&Date.now()-btijd()<DAG)$('let').querySelector('.act').remove()}};
 $('bload').onclick=()=>{bsay('');$('bfile').value='';$('bfile').click()};
 $('bfile').onchange=async()=>{
   const f=$('bfile').files[0],no=' Er is niets veranderd.';if(!f)return;
@@ -534,8 +557,12 @@ $('byes').onclick=()=>$('bdlg').close('ja');
 $('bdlg').onclose=()=>{
   const data=pending;pending=null;if(!data)return;
   if($('bdlg').returnValue!=='ja')return bsay('Geannuleerd. Er is niets veranderd.');
-  try{localStorage.setItem(KEY,JSON.stringify(data))}catch{return bsay('Je browser kan de gegevens niet bewaren. Er is niets veranderd.',1)}
+  try{localStorage.setItem(KEY,JSON.stringify(data));mis=false;$('let').innerHTML='';bzet(Date.now());hou()}catch{return bsay('Je browser kan de gegevens niet bewaren. Er is niets veranderd.',1)}
   S=data;open=mvo=null;toast('');$('bad').textContent=$('badz').textContent=$('bado').textContent='';fields();draw();bsay('Je back-up is teruggezet.')};
+// Bleef de app openstaan tot een andere dag? Dan gaat hij naar vandaag.
+let dag=iso(new Date());
+document.addEventListener('visibilitychange',()=>{const d=iso(new Date());if(document.hidden||d===dag)return;dag=d;$('today').onclick();herinner()});
+if('serviceWorker'in navigator&&/^http/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 const h=window.claude?.hot;h?.snapshot?.(()=>({S,cur:iso(cur),sel,view:document.body.dataset.view}));
 view('nu');h?.ready?h.ready(go):go(h?.data??{});
 }

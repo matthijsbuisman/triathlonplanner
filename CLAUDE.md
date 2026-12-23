@@ -1,7 +1,8 @@
 # Triathlonplanner voor wisseldiensten
 
 Een webapp die trainingen voor zwemmen, fietsen en lopen inplant rond wisselende diensten.
-De hele app zit in `index.html`.
+De hele app zit in `index.html`. Daarnaast zijn er `sw.js` (werken zonder internet), `manifest.webmanifest`, `icons` en `fonts`.
+Gebruikt de app een nieuw los bestand, zet het dan ook in de lijst in `sw.js`.
 
 ## Afspraken
 

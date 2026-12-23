@@ -47,6 +47,7 @@ main.w{padding-top:22px;padding-bottom:48px}
 .s input{width:24px;height:24px;min-height:24px;padding:0}.s p{font-size:14px;color:var(--soft)}
 .s.done b{text-decoration:line-through}.s em{font-style:normal;color:light-dark(#b02a1b,#ff9b8c);font-size:14px}
 #tot{display:flex;flex-wrap:wrap;gap:8px 26px;padding:6px 0 14px;font-size:15px}#tot span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:7px}
+#kindl{max-width:340px;margin-bottom:14px}#kindl[hidden]{display:none}
 .act{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
 @media(max-width:640px){.day{grid-template-columns:minmax(0,1fr)}.dh{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center}.tired{grid-column:1/-1;min-height:36px}.s{grid-template-columns:28px minmax(0,1fr)}.s select{grid-column:2}}
 </style>
@@ -59,7 +60,7 @@ main.w{padding-top:22px;padding-bottom:48px}
 </style>
 <section class="v-nu"><h2 id="nuh" style="margin-bottom:14px"></h2><div id="nu"></div><p id="msg0" role="status" class="note"></p>
 <div id="goal"><h2 id="gh"></h2><div id="splits"></div><p id="verd"></p><p class="note" style="margin-top:8px">Ruwe schatting voor een vlak parcours. Wind, voeding en hitte tellen niet mee.</p></div></section>
-<div class="v-week"><div id="tot"></div><div id="days"></div><div id="left"></div>
+<div class="v-week"><label id="kindl">Soort week<select id="kind"><option value="">Automatisch</option><option value="herstel">Herstelweek</option><option value="gewoon">Gewone week</option></select></label><div id="tot"></div><div id="days"></div><div id="left"></div>
 <div class="act"><button id="copy">Kopieer week als tekst</button><button id="reset">Wis verplaatsingen</button></div><p id="msg" role="status" class="note"></p></div><div class="v-prof">
 <style>
 #bad{color:light-dark(#b02a1b,#ff9b8c)}
@@ -85,7 +86,7 @@ main.w{padding-top:22px;padding-bottom:48px}
 <label>Reistijd enkele reis, min<input type="number" id="commute" min="0" max="150" step="5"></label>
 </div><p id="bad" role="alert"></p><h3>Tijden van je diensten</h3><div id="times"></div></section>
 <section id="uitleg"><h2>Zo deelt de planner in</h2>
-<ul><li>Lange en zware trainingen krijgen eerst een plek, op dagen met de meeste ruimte.</li><li>Na een nachtdienst, een korte nacht of als je “Moe” aanvinkt, komen er alleen rustige trainingen.</li><li>Zware dagen worden zo veel mogelijk uit elkaar gezet.</li><li>Elke vierde week is lichter en richting de wedstrijd neemt de omvang af.</li><li>Wat niet past, wordt niet in je week gepropt maar apart getoond.</li></ul>
+<ul><li>Lange en zware trainingen krijgen eerst een plek, op dagen met de meeste ruimte.</li><li>Na een nachtdienst, een korte nacht of als je “Moe” aanvinkt, komen er alleen rustige trainingen.</li><li>Zware dagen worden zo veel mogelijk uit elkaar gezet.</li><li>Elke vierde week is lichter. Bij Week kun je dat per week zelf aanpassen. Richting de wedstrijd neemt de omvang af.</li><li>Wat niet past, wordt niet in je week gepropt maar apart getoond.</li></ul>
 <p class="note">Testversie met algemene vuistregels, nog niet gecontroleerd door een triathlontrainer. Het is een planningshulp, geen persoonlijk trainings- of medisch advies. Het eerste rooster, de wedstrijddatum en het zwemtempo zijn voorbeelden. Watts en looptempo’s volgen uit je FTP en recente loop. Je invoer blijft alleen in deze browser bewaard.</p></section>
 <section id="backup"><h2>Back-up</h2>
 <p>Bewaar al je instellingen en weken in een bestand. Het bestand is niet beveiligd, dus bewaar het op een plek die alleen van jou is.</p>
@@ -119,10 +120,11 @@ function phase(){
   if(left<0)return{n:'Na de wedstrijd',f:.4,left,q:0,txt:'Herstel rustig en kies je volgende doel.'};
   if(left===0)return{n:'Wedstrijdweek',f:.3,left,q:0,race:(race.getDay()+6)%7,txt:'Kort en fris houden.'};
   if(left<tp)return{n:'Afbouwen',f:left===1?.55:.7,left,q:1,taper:1,txt:'Minder uren, wel wat tempo.'};
-  if((left-tp)%4===3)return{n:'Herstelweek',f:.65,left,q:0,txt:'Bewust minder, zodat je volgende week weer kunt opbouwen.'};
-  if(left<tp+8)return{n:'Specifiek',f:1,left,q:3,txt:'Trainen op wedstrijdtempo.'};
-  if(left<tp+18)return{n:'Opbouw',f:.95,left,q:2,txt:'Langere duur en stevige tempo’s.'};
-  return{n:'Basis',f:.85,left,q:1,txt:'Rustige uren maken en techniek verbeteren.'};
+  const auto=(left-tp)%4===3,h=week(cur).h;
+  if(h?h==='herstel':auto)return{auto,n:'Herstelweek',f:.65,left,q:0,txt:'Bewust minder, zodat je volgende week weer kunt opbouwen.'};
+  if(left<tp+8)return{auto,n:'Specifiek',f:1,left,q:3,txt:'Trainen op wedstrijdtempo.'};
+  if(left<tp+18)return{auto,n:'Opbouw',f:.95,left,q:2,txt:'Langere duur en stevige tempo’s.'};
+  return{auto,n:'Basis',f:.85,left,q:1,txt:'Rustige uren maken en techniek verbeteren.'};
 }
 function sessions(p){
   const H=S.hours*60*p.f,L=[],a=(id,sp,name,d,o={})=>L.push({id,sp,name,want:Math.max(30,r5(d)),...o});
@@ -221,6 +223,7 @@ function draw(){
   $('wk').textContent=nf(cur)+' – '+nf(add(cur,6));
   const short=p.left>0&&p.left<{kwart:8,halve:12,hele:20}[S.dist]&&iso(cur)===iso(mon(new Date()));
   $('phase').innerHTML=`<strong>${p.n}</strong> ${p.left>0?`Nog ${p.left} ${p.left===1?'week':'weken'} tot je wedstrijd. `:''}${p.txt}${short?' Let op: dit is een korte voorbereiding voor deze afstand.':''}`;
+  $('kindl').hidden=p.auto==null;$('kind').value=w.h||'';$('kind').options[0].textContent=`Automatisch (${p.auto?'herstelweek':'gewone week'})`;
   const sum={};D.forEach(d=>d.items.forEach(x=>sum[x.sp]=(sum[x.sp]||0)+x.dur));
   $('tot').innerHTML=Object.keys(SP).filter(k=>sum[k]).map(k=>`<span class="${k}">${SP[k]} <b>${dur(sum[k])}</b></span>`).join('');
   const pc=x=>x/14.4+'%',blk=(c,a,b)=>`<i class="${c}" style="left:${pc(a)};width:${pc(Math.min(1440,b)-a)}"></i>`;
@@ -244,7 +247,8 @@ function go(st){
   fields();draw();
 }
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
-  if(d.r!=null)own().r[d.r]=t.value;
+  if(t.id==='kind'){if(t.value)own().h=t.value;else delete own().h}
+  else if(d.r!=null)own().r[d.r]=t.value;
   else if(d.t!=null)own().t[d.t]=t.checked;
   else if(d.d)own().dn[d.d]=t.checked;
   else if(d.mv){if(t.value!=='')own().mv[d.mv]=+t.value}
@@ -278,7 +282,8 @@ function checkData(o){
     if(!Array.isArray(w.t)||w.t.length!==7||!w.t.every(x=>typeof x==='boolean'))return null;
     const id=x=>/^[brsk][1-4]$/.test(x);
     if(!Object.entries(w.mv).every(([x,d])=>id(x)&&Number.isInteger(d)&&d>=0&&d<=6)||!Object.entries(w.dn).every(([x,d])=>id(x)&&typeof d==='boolean'))return null;
-    c.weeks[k]={r:[...w.r],t:[...w.t],mv:{...w.mv},dn:{...w.dn}}}
+    if(![undefined,'herstel','gewoon'].includes(w.h))return null;
+    c.weeks[k]={r:[...w.r],t:[...w.t],mv:{...w.mv},dn:{...w.dn},...(w.h&&{h:w.h})}}
   return c;
 }
 const bsay=(t,err)=>{$('bmsg').textContent=t;$('bmsg').className=err?'err':''};

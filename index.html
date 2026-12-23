@@ -66,6 +66,9 @@ main.w{padding-top:22px;padding-bottom:48px}
 .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:16px 0 26px}
 .t{display:grid;grid-template-columns:minmax(0,1fr) 112px 112px;gap:8px;align-items:center;max-width:480px;margin-top:8px}.t input{padding:6px}
 #uitleg{margin-top:34px}#uitleg ul{padding-left:20px;max-width:68ch}#uitleg p{max-width:68ch}
+#backup{margin-top:34px}#backup p{max-width:68ch}#backup h2{margin-bottom:8px}#backup .act button{flex:1 1 200px;max-width:300px;min-height:48px}
+#bmsg.err{color:light-dark(#b02a1b,#ff9b8c);font-weight:600}
+#bdlg{width:min(420px,calc(100% - 32px));padding:20px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px}#bdlg::backdrop{background:#0009}#bdlg .act{margin-bottom:0}#byes{background:#b02a1b;color:#fff;border-color:#b02a1b}
 </style>
 <section id="set"><h2>Jouw instellingen</h2>
 <div class="g">
@@ -83,7 +86,15 @@ main.w{padding-top:22px;padding-bottom:48px}
 </div><p id="bad" role="alert"></p><h3>Tijden van je diensten</h3><div id="times"></div></section>
 <section id="uitleg"><h2>Zo deelt de planner in</h2>
 <ul><li>Lange en zware trainingen krijgen eerst een plek, op dagen met de meeste ruimte.</li><li>Na een nachtdienst, een korte nacht of als je “Moe” aanvinkt, komen er alleen rustige trainingen.</li><li>Zware dagen worden zo veel mogelijk uit elkaar gezet.</li><li>Elke vierde week is lichter en richting de wedstrijd neemt de omvang af.</li><li>Wat niet past, wordt niet in je week gepropt maar apart getoond.</li></ul>
-<p class="note">Testversie met algemene vuistregels, nog niet gecontroleerd door een triathlontrainer. Het is een planningshulp, geen persoonlijk trainings- of medisch advies. Het eerste rooster, de wedstrijddatum en het zwemtempo zijn voorbeelden. Watts en looptempo’s volgen uit je FTP en recente loop. Je invoer blijft alleen in deze browser bewaard.</p></section></div></main>
+<p class="note">Testversie met algemene vuistregels, nog niet gecontroleerd door een triathlontrainer. Het is een planningshulp, geen persoonlijk trainings- of medisch advies. Het eerste rooster, de wedstrijddatum en het zwemtempo zijn voorbeelden. Watts en looptempo’s volgen uit je FTP en recente loop. Je invoer blijft alleen in deze browser bewaard.</p></section>
+<section id="backup"><h2>Back-up</h2>
+<p>Bewaar al je instellingen en weken in een bestand. Het bestand is niet beveiligd, dus bewaar het op een plek die alleen van jou is.</p>
+<div class="act"><button id="bsave">Back-up opslaan</button><button id="bload">Back-up terugzetten</button></div>
+<input type="file" id="bfile" accept=".json,application/json" aria-label="Back-upbestand kiezen" hidden>
+<p id="bmsg" role="status"></p>
+<dialog id="bdlg" aria-labelledby="bdh"><h2 id="bdh">Alles overschrijven?</h2><p id="bdt"></p>
+<div class="act"><button id="bno" autofocus>Annuleren</button><button id="byes">Ja, overschrijven</button></div></dialog></section>
+</div></main>
 <script>
 {
 const $=i=>document.getElementById(i),DN=['Maandag','Dinsdag','Woensdag','Donderdag','Vrijdag','Zaterdag','Zondag'];
@@ -252,6 +263,54 @@ $('prev').onclick=()=>{cur=add(cur,-7);draw()};$('next').onclick=()=>{cur=add(cu
 $('reset').onclick=()=>{own().mv={};save();draw();$('msg').textContent='De planner heeft de week opnieuw ingedeeld.'};
 $('copy').onclick=async()=>{const s=`Week ${$('wk').textContent}\n`+last.D.map(d=>`${DN[d.i]} (${d.k==='vrij'?'vrij':T0[d.k][0].toLowerCase()}): `+(d.items.map(x=>`${hm(x.at)} ${x.name}, ${dur(x.dur)}`).join(' + ')||d.note||'geen training')).join('\n');
   try{await navigator.clipboard.writeText(s);$('msg').textContent='Week gekopieerd.'}catch{$('msg').textContent='Kopiëren lukt niet in deze weergave.'}};
+// Back-up: controleert elk gegeven en geeft een schone kopie terug, of null als er iets niet klopt.
+const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const isDate=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&iso(parse(s))===s;
+function checkData(o){
+  if(!isObj(o)||!isObj(o.times)||!isObj(o.weeks)||!isDate(o.race)||!['kwart','halve','hele'].includes(o.dist))return null;
+  const c={race:o.race,dist:o.dist,times:{},weeks:{}};
+  for(const[k,re]of Object.entries({goalt:/^\d{1,2}:[0-5]\d$/,rt:/^(\d{1,2}:)?[0-5]?\d:[0-5]\d$/,css:/^[1-4]:[0-5]\d$/})){if(typeof o[k]!=='string'||!re.test(o[k])||!(sec(o[k])>0))return null;c[k]=o[k]}
+  for(const[k,[a,b,whole]]of Object.entries({ftp:[80,500],rkm:[3,42.2],hours:[3,20],commute:[0,150],str:[0,4,1],rest:[-1,6,1]})){const v=o[k];if(typeof v!=='number'||!(v>=a&&v<=b)||whole&&!Number.isInteger(v))return null;c[k]=v}
+  for(const k of Object.keys(T0)){const t=o.times[k];if(!Array.isArray(t)||t.length!==2||!t.every(x=>typeof x==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(x)))return null;c.times[k]=[...t]}
+  for(const[k,w]of Object.entries(o.weeks)){
+    if(!isDate(k)||iso(mon(parse(k)))!==k||!isObj(w)||!isObj(w.mv)||!isObj(w.dn))return null;
+    if(!Array.isArray(w.r)||w.r.length!==7||!w.r.every(x=>x==='vrij'||Object.keys(T0).includes(x)))return null;
+    if(!Array.isArray(w.t)||w.t.length!==7||!w.t.every(x=>typeof x==='boolean'))return null;
+    const id=x=>/^[brsk][1-4]$/.test(x);
+    if(!Object.entries(w.mv).every(([x,d])=>id(x)&&Number.isInteger(d)&&d>=0&&d<=6)||!Object.entries(w.dn).every(([x,d])=>id(x)&&typeof d==='boolean'))return null;
+    c.weeks[k]={r:[...w.r],t:[...w.t],mv:{...w.mv},dn:{...w.dn}}}
+  return c;
+}
+const bsay=(t,err)=>{$('bmsg').textContent=t;$('bmsg').className=err?'err':''};
+let pending=null;
+$('bsave').onclick=()=>{
+  const data=checkData(S);
+  if(!data)return bsay('Er is geen back-up gemaakt, want een van je instellingen klopt niet. Controleer vooral je wedstrijddatum.',1);
+  const name=`triathlonplanner-backup-${iso(new Date())}.json`,a=document.createElement('a');
+  const url=URL.createObjectURL(new Blob([JSON.stringify({app:'triathlonplanner',versie:1,gemaakt:new Date().toISOString(),gegevens:data},null,2)],{type:'application/json'}));
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  bsay(`Je back-up heet ${name}. Kijk bij je downloads of hij er staat.`)};
+$('bload').onclick=()=>{bsay('');$('bfile').value='';$('bfile').click()};
+$('bfile').onchange=async()=>{
+  const f=$('bfile').files[0],no=' Er is niets veranderd.';if(!f)return;
+  let o;
+  if(f.size>5e6)return bsay('Dit bestand is te groot voor een back-up van de Triathlonplanner.'+no,1);
+  try{o=await f.text()}catch{return bsay('Het bestand kon niet worden gelezen.'+no,1)}
+  try{o=JSON.parse(o)}catch{return bsay('Dit bestand is beschadigd of is geen back-up.'+no,1)}
+  if(!isObj(o)||o.app!=='triathlonplanner')return bsay('Dit is geen back-up van de Triathlonplanner.'+no,1);
+  if(o.versie!==1)return bsay('Deze back-up hoort bij een andere versie van de app.'+no,1);
+  const data=checkData(o.gegevens),made=new Date(o.gemaakt);
+  if(!data||typeof o.gemaakt!=='string'||isNaN(made))return bsay('Deze back-up is niet compleet of bevat gegevens die niet kloppen.'+no,1);
+  pending=data;const n=Object.keys(data.weeks).length;
+  $('bdt').textContent=`Deze back-up is van ${made.toLocaleString('nl-NL',{dateStyle:'long',timeStyle:'short'})} en bevat ${n} ${n===1?'week':'weken'}. Al je huidige instellingen en weken worden vervangen. Dit kun je niet ongedaan maken, tenzij je eerst zelf een back-up opslaat.`;
+  $('bdlg').returnValue='';$('bdlg').showModal()};
+$('bno').onclick=()=>$('bdlg').close();
+$('byes').onclick=()=>$('bdlg').close('ja');
+$('bdlg').onclose=()=>{
+  const data=pending;pending=null;if(!data)return;
+  if($('bdlg').returnValue!=='ja')return bsay('Geannuleerd. Er is niets veranderd.');
+  try{localStorage.setItem(KEY,JSON.stringify(data))}catch{return bsay('Je browser kan de gegevens niet bewaren. Er is niets veranderd.',1)}
+  S=data;$('bad').textContent='';fields();draw();bsay('Je back-up is teruggezet.')};
 const h=window.claude?.hot;h?.snapshot?.(()=>({S,cur:iso(cur),view:document.body.dataset.view}));
 view('nu');h?.ready?h.ready(go):go(h?.data??{});
 }

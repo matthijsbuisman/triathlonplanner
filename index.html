@@ -66,6 +66,8 @@ main.w{padding-top:22px;padding-bottom:48px}
 #bad{color:light-dark(#b02a1b,#ff9b8c)}
 .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:16px 0 26px}
 .t{display:grid;grid-template-columns:minmax(0,1fr) 112px 112px;gap:8px;align-items:center;max-width:480px;margin-top:8px}.t input{padding:6px}
+#zones{margin-top:34px}#zones p{max-width:68ch}#badz{color:light-dark(#b02a1b,#ff9b8c);font-weight:600}
+#zt{width:100%;max-width:620px;border-collapse:collapse;font-size:15px;margin:10px 0}#zt th,#zt td{text-align:left;vertical-align:top;padding:9px 6px 9px 0;border-bottom:1px solid var(--line)}#zt thead th{font-size:13px;color:var(--soft)}#zt small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
 #uitleg{margin-top:34px}#uitleg ul{padding-left:20px;max-width:68ch}#uitleg p{max-width:68ch}
 #backup{margin-top:34px}#backup p{max-width:68ch}#backup h2{margin-bottom:8px}#backup .act button{flex:1 1 200px;max-width:300px;min-height:48px}
 #bmsg.err{color:light-dark(#b02a1b,#ff9b8c);font-weight:600}
@@ -85,11 +87,22 @@ main.w{padding-top:22px;padding-bottom:48px}
 <label>Vaste rustdag<select id="rest"><option value="-1">Geen</option><option value="0">Maandag</option><option value="1">Dinsdag</option><option value="2">Woensdag</option><option value="3">Donderdag</option><option value="4">Vrijdag</option><option value="5">Zaterdag</option><option value="6">Zondag</option></select></label>
 <label>Reistijd enkele reis, min<input type="number" id="commute" min="0" max="150" step="5"></label>
 </div><p id="bad" role="alert"></p><h3>Tijden van je diensten</h3><div id="times"></div></section>
+<section id="zones"><h2>Drempel en hartslag</h2>
+<p class="note">Deze waardes zijn niet verplicht. Weet je iets niet, laat het dan leeg.</p>
+<div class="g" style="margin-bottom:10px">
+<label>Drempeltempo lopen per km (m:ss)<input id="thrp" inputmode="numeric" placeholder="5:00"></label>
+<label>Drempelhartslag lopen<input type="number" id="lthr" min="100" max="220" step="1"></label>
+<label>Maximale hartslag<input type="number" id="hmax" min="120" max="230" step="1"></label>
+<label>Hartslag in rust<input type="number" id="hrest" min="30" max="100" step="1"></label>
+</div><p id="badz" role="alert"></p>
+<h3 style="margin-top:20px">Jouw zones</h3>
+<table id="zt"><thead><tr><th scope="col">Zone</th><th scope="col">Hartslag</th><th scope="col">Fiets, watt</th><th scope="col">Loop, per km</th></tr></thead><tbody id="ztb"></tbody></table>
+<p id="zn" class="note"></p></section>
 <section id="uitleg"><h2>Zo deelt de planner in</h2>
 <ul><li>Lange en zware trainingen krijgen eerst een plek, op dagen met de meeste ruimte.</li><li>Na een nachtdienst, een korte nacht of als je “Moe” aanvinkt, komen er alleen rustige trainingen.</li><li>Zware dagen worden zo veel mogelijk uit elkaar gezet.</li><li>Elke vierde week is lichter. Bij Week kun je dat per week zelf aanpassen. Richting de wedstrijd neemt de omvang af.</li><li>Wat niet past, wordt niet in je week gepropt maar apart getoond.</li></ul>
-<p class="note">Testversie met algemene vuistregels, nog niet gecontroleerd door een triathlontrainer. Het is een planningshulp, geen persoonlijk trainings- of medisch advies. Het eerste rooster, de wedstrijddatum en het zwemtempo zijn voorbeelden. Watts en looptempo’s volgen uit je FTP en recente loop. Je invoer blijft alleen in deze browser bewaard.</p></section>
+<p class="note">Testversie met algemene vuistregels, nog niet gecontroleerd door een triathlontrainer. Het is een planningshulp, geen persoonlijk trainings- of medisch advies. Het eerste rooster, de wedstrijddatum en het zwemtempo zijn voorbeelden. Watts volgen uit je FTP. Looptempo’s volgen uit je drempeltempo, of uit je recente loop als je dat leeg laat. Je invoer blijft alleen in deze browser bewaard.</p></section>
 <section id="backup"><h2>Back-up</h2>
-<p>Bewaar al je instellingen en weken in een bestand. Het bestand is niet beveiligd, dus bewaar het op een plek die alleen van jou is.</p>
+<p>Bewaar al je instellingen en weken in een bestand. Ook je hartslagwaardes staan erin. Het bestand is niet beveiligd, dus bewaar het op een plek die alleen van jou is.</p>
 <div class="act"><button id="bsave">Back-up opslaan</button><button id="bload">Back-up terugzetten</button></div>
 <input type="file" id="bfile" accept=".json,application/json" aria-label="Back-upbestand kiezen" hidden>
 <p id="bmsg" role="status"></p>
@@ -108,7 +121,7 @@ const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const m=t=>{const[a,b]=t.split(':').map(Number);return a*60+b},hm=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
 const dur=x=>x<60?x+' min':Math.floor(x/60)+' u'+(x%60?' '+String(x%60).padStart(2,'0'):'');
 const r5=x=>Math.round(x/5)*5,nf=d=>d.toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
-let S={race:'2027-08-21',goalt:'11:30',ftp:265,rkm:15,rt:'1:04:50',css:'2:00',dist:'hele',hours:9,str:3,rest:6,commute:45,times:Object.fromEntries(Object.entries(T0).map(([k,v])=>[k,[v[1],v[2]]])),weeks:{}};
+let S={race:'2027-08-21',goalt:'11:30',ftp:265,rkm:15,rt:'1:04:50',css:'2:00',dist:'hele',hours:9,str:3,rest:6,commute:45,thrp:null,lthr:null,hmax:null,hrest:null,times:Object.fromEntries(Object.entries(T0).map(([k,v])=>[k,[v[1],v[2]]])),weeks:{}};
 let cur=mon(new Date());
 const fresh=()=>({r:Array(7).fill('vrij'),t:Array(7).fill(false),mv:{},dn:{}});
 const week=d=>S.weeks[iso(d)]||fresh();
@@ -141,7 +154,7 @@ const sec=t=>{const a=t.split(':').map(Number);return a.reduce((x,y)=>x*60+y,0)}
 const mmss=x=>{x=Math.round(x);return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')},hmm=x=>{const y=Math.round(x/60);return Math.floor(y/60)+':'+String(y%60).padStart(2,'0')};
 function level(){
   const[sw,bk,rn,pf,rf,tr]={kwart:[1,40,10,.85,1.06,5],halve:[1.9,90,21.1,.8,1.1,8],hele:[3.8,180,42.2,.7,1.18,12]}[S.dist];
-  const t=sec(S.rt),rie=d=>t*(d/S.rkm)**1.06,thr=3600/(S.rkm*(3600/t)**(1/1.06)),goal=sec(S.goalt+':00');
+  const t=sec(S.rt),rie=d=>t*(d/S.rkm)**1.06,thr=S.thrp?sec(S.thrp):3600/(S.rkm*(3600/t)**(1/1.06)),goal=sec(S.goalt+':00');
   const st=sec(S.css)*sw*10,rt=rie(rn)*rf,bt=goal-st-tr*60-rt,W=S.ftp*pf;
   let v=1;while(.18*v**3+3.88*v<W*.97&&v<20)v+=.01;v*=3.6*.95;
   const need=bt>0?bk/(bt/3600):Infinity;
@@ -219,7 +232,7 @@ function plan(){
 const mvSel=(x,i)=>`<select id="mv-${x.id}" data-mv="${x.id}" aria-label="Dag voor ${x.name}">${i<0?'<option value="">Kies een dag</option>':''}${DN.map((n,j)=>`<option value="${j}"${j===i?' selected':''}>${n}</option>`).join('')}</select>`;
 let last;
 function draw(){
-  today();const f=document.activeElement?.id,{p,D,left}=last=plan(),w=week(cur);
+  today();zones();const f=document.activeElement?.id,{p,D,left}=last=plan(),w=week(cur);
   $('wk').textContent=nf(cur)+' – '+nf(add(cur,6));
   const short=p.left>0&&p.left<{kwart:8,halve:12,hele:20}[S.dist]&&iso(cur)===iso(mon(new Date()));
   $('phase').innerHTML=`<strong>${p.n}</strong> ${p.left>0?`Nog ${p.left} ${p.left===1?'week':'weken'} tot je wedstrijd. `:''}${p.txt}${short?' Let op: dit is een korte voorbereiding voor deze afstand.':''}`;
@@ -235,9 +248,24 @@ ${d.items.map(x=>`<div class="s ${x.sp}${w.dn[x.id]?' done':''}"><input type="ch
   $('left').innerHTML=left.length?`<h2 style="margin-top:24px">Past deze week niet</h2><p class="note">Sla deze gerust over, of zet ze zelf op een dag.</p>`+left.map(x=>`<div class="s ${x.sp}"><span></span><div><b>${x.name}</b>, ${dur(x.want)}<p>${x.txt}</p></div>${mvSel(x,-1)}</div>`).join(''):'';
   if(f&&$(f)&&document.activeElement!==$(f))$(f).focus({preventScroll:true});
 }
+// Waardes die leeg mogen blijven. okOpt controleert er één, hrOrder controleert of de hartslagen onderling kunnen kloppen.
+const HR={lthr:[100,220],hmax:[120,230],hrest:[30,100]};
+const okOpt=(k,v)=>k==='thrp'?typeof v==='string'&&/^[2-9]:[0-5]\d$/.test(v):Number.isInteger(v)&&v>=HR[k][0]&&v<=HR[k][1];
+const hrOrder=o=>{const a=[o.hrest,o.lthr,o.hmax].filter(x=>x!=null);return a.every((x,i)=>!i||a[i-1]<x)};
+function zones(){
+  const N=['Herstel','Rustige duur','Tempo','Drempel','Boven drempel'],R=Math.round,thr=level().thr;
+  // Vier grenzen geven vijf zones. up: hoger is zwaarder (hartslag, watt).
+  const up=b=>['onder '+b[0],...[0,1,2].map(i=>b[i]+'–'+(b[i+1]-1)),'vanaf '+b[3]];
+  const hr=S.lthr?[.85,.9,.95,1].map(x=>R(S.lthr*x)):S.hmax&&S.hrest?[.6,.7,.8,.9].map(x=>R(S.hrest+(S.hmax-S.hrest)*x)):null;
+  const h=hr?up(hr):Array(5).fill('–'),w=up([.56,.76,.91,1.06].map(x=>R(S.ftp*x)));
+  const q=[1.29,1.14,1.06,.99].map(x=>R(thr*x)),l=['boven '+mmss(q[0]),mmss(q[0])+'–'+mmss(q[1]),mmss(q[1]-1)+'–'+mmss(q[2]),mmss(q[2]-1)+'–'+mmss(q[3]),'onder '+mmss(q[3])];
+  $('ztb').innerHTML=N.map((n,i)=>`<tr><th scope="row">Z${i+1}<small>${n}</small></th><td>${h[i]}</td><td>${w[i]}</td><td>${l[i]}</td></tr>`).join('');
+  $('zn').textContent=(S.lthr?'Hartslag berekend uit je drempelhartslag bij het lopen. Op de fiets ligt je hartslag vaak iets lager.':hr?'Hartslag geschat uit je maximale hartslag en je hartslag in rust. Met je drempelhartslag wordt dit nauwkeuriger.':'Vul je drempelhartslag in, of je maximale hartslag én je hartslag in rust, om hartslagzones te zien.')
+    +(S.thrp?' Looptempo berekend uit je drempeltempo.':` Looptempo geschat uit je recente loop: drempel rond ${mmss(thr)} per km.`);
+}
 const view=v=>{document.body.dataset.view=v;document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))};
 function fields(){
-  for(const k of['race','dist','hours','str','rest','commute','goalt','ftp','rkm','rt','css'])$(k).value=S[k];
+  for(const k of['race','dist','hours','str','rest','commute','goalt','ftp','rkm','rt','css','thrp','lthr','hmax','hrest'])$(k).value=S[k]??'';
   $('times').innerHTML=Object.keys(T0).map(k=>`<div class="t"><span>${T0[k][0]}</span>${[0,1].map(j=>`<input type="time" id="tm-${k}-${j}" data-tm="${k}" data-j="${j}" value="${S.times[k][j]}" aria-label="${T0[k][0]} ${j?'eind':'begin'}">`).join('')}</div>`).join('');
 }
 function go(st){
@@ -257,6 +285,10 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   else if(['goalt','rt','css'].includes(t.id)){
     const v=t.value.trim().replace(/[.,]/g,':'),re={goalt:/^\d{1,2}:[0-5]\d$/,rt:/^(\d{1,2}:)?[0-5]?\d:[0-5]\d$/,css:/^[1-4]:[0-5]\d$/}[t.id],good=re.test(v)&&sec(v)>0;
     $('bad').textContent=good?'':'Die tijd herken ik niet. Gebruik bijvoorbeeld '+t.placeholder+'.';if(good)S[t.id]=v;t.value=S[t.id]}
+  else if(t.id==='thrp'||HR[t.id]){
+    const k=t.id,s=t.value.trim().replace(/[.,]/g,':'),v=s===''?null:k==='thrp'?s:+t.value;
+    const e=t.validity.badInput||v!==null&&!okOpt(k,v)?(k==='thrp'?'Dat tempo herken ik niet. Gebruik bijvoorbeeld 5:00.':`Vul een heel getal in van ${HR[k][0]} tot en met ${HR[k][1]}.`):!hrOrder({...S,[k]:v})?'Dit past niet bij je andere hartslagen. Je hartslag in rust is het laagst, dan komt je drempelhartslag en je maximale hartslag is het hoogst.':'';
+    $('badz').textContent=e&&e+' Je oude waarde blijft staan.';if(!e)S[k]=v;t.value='';t.value=S[k]??''}
   else if(['hours','str','rest','commute','ftp','rkm'].includes(t.id)){let v=t.value===''?S[t.id]:+t.value;if(t.min!==undefined&&t.min!=='')v=Math.min(+t.max,Math.max(+t.min,v));S[t.id]=v;t.value=v}
   else return;
   save();draw()});
@@ -275,6 +307,8 @@ function checkData(o){
   const c={race:o.race,dist:o.dist,times:{},weeks:{}};
   for(const[k,re]of Object.entries({goalt:/^\d{1,2}:[0-5]\d$/,rt:/^(\d{1,2}:)?[0-5]?\d:[0-5]\d$/,css:/^[1-4]:[0-5]\d$/})){if(typeof o[k]!=='string'||!re.test(o[k])||!(sec(o[k])>0))return null;c[k]=o[k]}
   for(const[k,[a,b,whole]]of Object.entries({ftp:[80,500],rkm:[3,42.2],hours:[3,20],commute:[0,150],str:[0,4,1],rest:[-1,6,1]})){const v=o[k];if(typeof v!=='number'||!(v>=a&&v<=b)||whole&&!Number.isInteger(v))return null;c[k]=v}
+  for(const k of['thrp','lthr','hmax','hrest']){const v=o[k]??null;if(v!==null&&!okOpt(k,v))return null;c[k]=v}
+  if(!hrOrder(c))return null;
   for(const k of Object.keys(T0)){const t=o.times[k];if(!Array.isArray(t)||t.length!==2||!t.every(x=>typeof x==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(x)))return null;c.times[k]=[...t]}
   for(const[k,w]of Object.entries(o.weeks)){
     if(!isDate(k)||iso(mon(parse(k)))!==k||!isObj(w)||!isObj(w.mv)||!isObj(w.dn))return null;
@@ -315,7 +349,7 @@ $('bdlg').onclose=()=>{
   const data=pending;pending=null;if(!data)return;
   if($('bdlg').returnValue!=='ja')return bsay('Geannuleerd. Er is niets veranderd.');
   try{localStorage.setItem(KEY,JSON.stringify(data))}catch{return bsay('Je browser kan de gegevens niet bewaren. Er is niets veranderd.',1)}
-  S=data;$('bad').textContent='';fields();draw();bsay('Je back-up is teruggezet.')};
+  S=data;$('bad').textContent=$('badz').textContent='';fields();draw();bsay('Je back-up is teruggezet.')};
 const h=window.claude?.hot;h?.snapshot?.(()=>({S,cur:iso(cur),view:document.body.dataset.view}));
 view('nu');h?.ready?h.ready(go):go(h?.data??{});
 }

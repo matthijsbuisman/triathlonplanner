@@ -1,6 +1,6 @@
 # Triathlonplanner voor wisseldiensten
 
-Een webapp die trainingen voor zwemmen, fietsen, lopen en kracht inplant rond wisselende diensten.
+Een webapp die trainingen voor zwemmen, fietsen en lopen inplant rond wisselende diensten.
 De hele app zit in `index.html`.
 
 ## Afspraken

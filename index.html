@@ -117,7 +117,7 @@ main.w{padding-top:22px;padding-bottom:48px}
 <table id="zt"><thead><tr><th scope="col">Zone</th><th scope="col">Hartslag</th><th scope="col">Fiets, watt</th><th scope="col">Loop, per km</th></tr></thead><tbody id="ztb"></tbody></table>
 <p id="zn" class="note"></p></section>
 <section id="uitleg"><h2>Zo deelt de planner in</h2>
-<ul><li>Lange en zware trainingen krijgen eerst een plek, op dagen met de meeste ruimte.</li><li>Na een nachtdienst, een korte nacht of als je “Moe” aanvinkt, komen er alleen rustige trainingen.</li><li>Vul je bij Profiel je opbouw in, dan groeien je uren en lange trainingen langzaam: uren hooguit 8% per opbouwweek.</li><li>Zware dagen worden zo veel mogelijk uit elkaar gezet.</li><li>Elke vierde week is lichter. Bij Week kun je dat per week zelf aanpassen. Richting de wedstrijd neemt de omvang af.</li><li>Wat niet past, wordt niet in je week gepropt maar apart getoond.</li></ul>
+<ul><li>Lange en zware trainingen krijgen eerst een plek, op dagen met de meeste ruimte.</li><li>Na een nachtdienst, een korte nacht of als je “Moe” aanvinkt, komen er alleen rustige trainingen.</li><li>Vul je bij Profiel je opbouw in, dan groeien je uren en lange trainingen langzaam: uren hooguit 8% per opbouwweek.</li><li>In de opbouw worden je tempoblokken langzaam langer. Na een lange rit volgt een kort loopje, als daar tijd voor is.</li><li>Ongeveer elke acht weken krijg je een test voor fietsen, zwemmen en lopen. Vul de uitslag daarna zelf in bij Profiel.</li><li>Zware dagen worden zo veel mogelijk uit elkaar gezet.</li><li>Elke vierde week is lichter. Bij Week kun je dat per week zelf aanpassen. Richting de wedstrijd neemt de omvang af.</li><li>Wat niet past, wordt niet in je week gepropt maar apart getoond.</li></ul>
 <p class="note">Testversie met algemene vuistregels, nog niet gecontroleerd door een triathlontrainer. Het is een planningshulp, geen persoonlijk trainings- of medisch advies. Het eerste rooster, de wedstrijddatum en het zwemtempo zijn voorbeelden. Watts volgen uit je FTP. Looptempo’s volgen uit je drempeltempo, of uit je recente loop als je dat leeg laat. Je invoer blijft alleen in deze browser bewaard.</p></section>
 <section id="backup"><h2>Back-up</h2>
 <p>Bewaar al je instellingen en weken in een bestand. Ook je hartslagwaardes staan erin. Het bestand is niet beveiligd, dus bewaar het op een plek die alleen van jou is.</p>
@@ -153,9 +153,11 @@ function phase(d=cur){
   if(left<tp)return{n:'Afbouwen',f:left===1?.55:.7,left,q:1,taper:1,txt:'Minder uren, wel wat tempo.'};
   const auto=(left-tp)%4===3,h=week(d).h;
   if(h?h==='herstel':auto)return{auto,n:'Herstelweek',f:.65,left,q:0,txt:'Bewust minder, zodat je volgende week weer kunt opbouwen.'};
-  if(left<tp+8)return{auto,n:'Specifiek',f:1,left,q:3,txt:'Trainen op wedstrijdtempo.'};
-  if(left<tp+18)return{auto,n:'Opbouw',f:.95,left,q:2,txt:'Langere duur en stevige tempo’s.'};
-  return{auto,n:'Basis',f:.85,left,q:1,txt:'Rustige uren maken en techniek verbeteren.'};
+  // g: hoe ver je in de fase bent (0 tot 1). test: om de 8 weken fiets en zwemmen, een week later lopen.
+  const g=(a,n)=>Math.min(1,Math.max(0,1-(left-a)/n)),r8=(left-tp)%8,test=left<tp+6?'':r8===2?'fz':r8===1?'l':'';
+  if(left<tp+8)return{auto,test,g:g(tp,7),n:'Specifiek',f:1,left,q:3,txt:'Trainen op wedstrijdtempo.'};
+  if(left<tp+18)return{auto,test,g:g(tp+8,9),n:'Opbouw',f:.95,left,q:2,txt:'Langere duur en stevige tempo’s.'};
+  return{auto,test,g:g(tp+18,14),n:'Basis',f:.85,left,q:1,txt:'Rustige uren maken en techniek verbeteren.'};
 }
 // Opbouw van het seizoen. Alles in minuten: [uren per week, lange rit, lange loop].
 const LONG={kwart:[135,75],halve:[210,110],hele:[330,150]};
@@ -176,13 +178,17 @@ function season(){
 const weekPlan=d=>{const s=season();return s&&(s.W.find(x=>+x.d===+d)||s.mk(phase(d),s.from))};
 function sessions(p){
   const z=weekPlan(cur),small=(z?z.base:S.hours)<7,H=z?z.H:S.hours*60*p.f;
-  const ride=z?z.ride:small?H*.36:Math.min(360,H*.3),run=z?z.run:small?H*.24:Math.min(150,H*.18),k=z?(H-ride-run)/(small?.4:.52):H,L=[],a=(id,sp,name,d,o={})=>L.push({id,sp,name,want:Math.max(30,r5(d)),...o});
-  const qr=['Rustig, met 5 versnellingen van 20 sec','10 × 1 min vlot, 1 min rustig','5 × 4 min stevig, 3 min rustig','3 × 10 min op wedstrijdtempo'][p.q];
-  const qb=['Rustig, hoge trapfrequentie','4 × 5 min stevig, 3 min rustig','3 × 12 min stevig, 5 min rustig','3 × 20 min op wedstrijdtempo'][p.q];
-  const rn=p.q?'Looptraining tempo':'Loop met versnellingen',hard=p.q>0,n=p.race!=null?0:p.left<0?0:p.taper?Math.min(1,S.str):S.str;
+  const ride=z?z.ride:small?H*.36:Math.min(360,H*.3),run=z?z.run:small?H*.24:Math.min(150,H*.18),brick=p.q?p.taper?15:[10,15,20][p.q-1]:0,k=z?(H-ride-run-(ride>=90?brick:0))/(small?.4:.52):H,L=[],a=(id,sp,name,d,o={})=>L.push({id,sp,name,want:Math.max(30,r5(d)),...o});
+  // In een testweek is er maar één zware training per sport: de test. De andere tempotraining wordt rustig.
+  const tf=p.test==='fz',tl=p.test==='l',T=(id,sp,name,d,txt)=>a(id,sp,name,d,{hard:true,test:1,txt});
+  const zwt=id=>T(id,'zw','Zwemtest',40,'400 meter en 200 meter zo snel als je kunt volhouden');
+  const loop2=d=>tl?T('r2','lo','Looptest',55,'30 minuten zo hard als je kunt volhouden'):p.q&&!tf?a('r2','lo','Looptraining tempo',d,{hard:true}):a('r2','lo','Loop met versnellingen',d);
+  const n=p.race!=null?0:p.left<0?0:p.taper?Math.min(1,S.str):S.str;
   if(p.race!=null||p.left<0){a('b1','fi','Losfietsen',H*.4,{txt:'Heel rustig'});a('r1','lo','Loslopen',H*.25,{txt:'Heel rustig'});a('s1','zw','Loszwemmen',H*.25,{txt:'Rustig, let op techniek'})}
-  else if(small){a('b1','fi','Lange rit',ride,{long:1,txt:'Rustig, je kunt nog praten'});a('r1','lo','Lange duurloop',run,{long:1,txt:'Rustig tempo'});a('r2','lo',rn,k*.16,{hard,txt:qr});a('s1','zw','Zwemmen techniek en duur',k*.24,{txt:'Techniek, daarna rustige blokken'})}
-  else{a('b1','fi','Lange rit',ride,{long:1,txt:'Rustig, oefen ook je voeding'});a('r1','lo','Lange duurloop',run,{long:1,txt:'Rustig tempo'});a('b2','fi',p.q?'Fietstraining tempo':'Rustige fietstraining',k*.15,{hard,txt:qb});a('r2','lo',rn,k*.1,{hard,txt:qr});a('s1','zw','Zwemmen duur',k*.1,{txt:'Langere rustige blokken'});a('s2','zw','Zwemmen techniek',k*.09,{txt:'Techniek en korte stukken'});a('r3','lo','Rustige loop',k*.08,{txt:'Echt rustig'})}
+  else if(small){a('b1','fi','Lange rit',ride,{long:1,brick});a('r1','lo','Lange duurloop',run,{long:1});loop2(k*.16);tf?zwt('s1'):a('s1','zw','Zwemmen techniek en duur',k*.24)}
+  else{a('b1','fi','Lange rit',ride,{long:1,brick});a('r1','lo','Lange duurloop',run,{long:1});
+    tf?T('b2','fi','Fietstest',60,'20 minuten zo hard als je kunt volhouden'):p.q&&!tl?a('b2','fi','Fietstraining tempo',k*.15,{hard:true}):a('b2','fi','Rustige fietstraining',k*.15);
+    loop2(k*.1);a('s1','zw','Zwemmen duur',k*.1);tf?zwt('s2'):a('s2','zw','Zwemmen techniek',k*.09);a('r3','lo','Rustige loop',k*.08)}
   for(let i=1;i<=n;i++)a('k'+i,'kr','Kracht '+i,p.f<.8?35:45,{txt:p.f<.8||p.q===3?'Lichter: minder sets, niet tot falen':['Benen en core','Rug en schouders','Hele lichaam','Core en stabiliteit'][i-1]});
   return L;
 }
@@ -199,22 +205,33 @@ function level(){
 function blocks(x,p){
   const L=level(),D=x.dur*60,F=S.ftp,pw=(a,b)=>({w:[r5(F*a),r5(F*b)]}),pc=(a,b)=>({p:[L.thr*a,L.thr*b]}),one=(...s)=>({r:1,s}),st=(n,l,t)=>[n,l,t];
   if(x.sp==='kr'){const n=p.f<.8||p.q===3?2:3,i=+x.id[1]-1;return{ex:[['Squat, 6 keer','Roemeense deadlift, 8 keer','Step-up, 8 per been','Plank, 45 sec'],['Optrekken of lat pulldown, 8 keer','Roeien, 10 keer','Schouderpers, 8 keer','Rotatie met elastiek, 12 per kant'],['Deadlift, 5 keer','Bankdrukken, 8 keer','Uitvalspas, 8 per been','Kuiten, 12 keer'],['Zijplank, 40 sec per kant','Eenbenige brug, 10 per been','Pallof press, 10 per kant','Kuiten, 15 keer']][i].map(e=>[n+' sets',e])}}
+  const fit='Doe de test alleen als je fit en uitgerust bent. ';
+  if(x.test&&x.sp==='zw')return{ex:[['10 min','Rustig inzwemmen'],['400 m','Zo snel als je kunt volhouden, noteer je tijd'],['5 min','Rustig zwemmen of rust'],['200 m','Zo snel als je kunt volhouden, noteer je tijd'],['Rest','Rustig uitzwemmen']],note:fit+'Trek je tijd op 200 meter af van je tijd op 400 meter en deel dat door 2. Dat is je drempeltempo per 100 meter. Je wedstrijdtempo is meestal een paar seconden langzamer; dat vul je in bij Profiel.'};
   if(x.sp==='zw'){const tech=x.id==='s2',on=tech?180:480,off=tech?60:30,n=Math.max(1,Math.floor((D-900)/(on+off)));
     if(p.q===0&&x.id==='s1'||D<1800)return{b:[one(st(D,'Rustig zwemmen',{}))]};
     return{b:[one(st(600,'Rustig inzwemmen',{})),{r:n,s:[st(on,tech?'Techniekoefening':'Wedstrijdtempo',tech?{}:{t:S.css+' per 100 m'}),st(off,'Rust',{})]},one(st(D-600-n*(on+off),'Rustig uitzwemmen',{}))]}}
-  const bike=x.sp==='fi',ez=bike?pw(.55,.65):pc(1.35,1.24),easy=bike?pw(.6,.7):ez;
+  const bike=x.sp==='fi',ez=bike?pw(.55,.65):pc(1.35,1.24),hz=hrB(),easy=bike?pw(.56,.75):{...pc(1.29,1.14),h:hz&&hz[0]+'–'+(hz[1]-1)};
+  if(x.test)return bike?{b:[one(st(900,'Warming-up',ez)),{r:3,s:[st(60,'Vlot',pw(.95,1.05)),st(60,'Rustig',ez)]},one(st(300,'Rustig',ez),st(1200,'Test: zo hard als je kunt volhouden',{t:'Begin niet te snel'}),st(D-2760,'Cooling-down',ez))],note:fit+'Neem 95% van je gemiddelde vermogen over de 20 minuten. Dat is je nieuwe FTP voor bij Profiel.'}
+    :{b:[one(st(900,'Warming-up',ez),st(1800,'Test: zo hard als je kunt volhouden',{t:'Begin niet te snel'}),st(D-2700,'Cooling-down',ez))],note:fit+'Je gemiddelde tempo over de 30 minuten is je drempeltempo. Je gemiddelde hartslag over de laatste 20 minuten is je drempelhartslag. Vul beide in bij Profiel.'};
   if(x.id!=='b2'&&x.id!=='r2')return{b:[one(st(D,bike?'Rustig fietsen':'Rustig lopen',p.race!=null?ez:easy))]};
-  if(!p.q)return bike?{b:[one(st(D,'Rustig, hoge trapfrequentie',ez))]}:{b:[one(st(D-900,'Rustig lopen',ez)),{r:5,s:[st(20,'Versnelling',pc(.9,.84)),st(100,'Rustig',ez)]},one(st(300,'Uitlopen',ez))]};
-  const[on,off,mx,l,t]=bike?[[300,180,5,'Stevig',pw(.95,1)],[720,300,4,'Net onder je drempel',pw(.88,.93)],[1200,300,4,'Wedstrijdvermogen',{w:[r5(L.W-5),r5(L.W+5)]}]][p.q-1]:[[60,60,14,'Vlot',pc(.95,.9)],[240,180,6,'Drempeltempo',pc(1.03,.99)],[600,180,5,'Wedstrijdtempo',{p:[L.race+4,L.race-4]}]][p.q-1];
-  const wu=bike?900:600,n=Math.max(1,Math.min(mx,Math.floor((D-wu-300)/(on+off))));
+  if(!x.hard)return bike?{b:[one(st(D,'Rustig, hoge trapfrequentie',easy))]}:{b:[one(st(D-900,'Rustig lopen',easy)),{r:5,s:[st(20,'Versnelling',pc(.9,.84)),st(100,'Rustig',ez)]},one(st(300,'Uitlopen',ez))]};
+  // De blokken groeien binnen een fase: [van, tot] minuten, rust, hooguit, liefst minstens zoveel keer, naam, tempo.
+  const[[v0,v1],off,mx,min,l,t]=p.taper?bike?[[5,5],180,5,1,'Stevig',pw(.95,1)]:[[1,1],60,14,1,'Vlot',pc(.95,.9)]
+    :bike?[[[8,15],240,3,3,'Tempo',pw(.8,.88)],[[10,20],300,3,3,'Net onder je drempel',pw(.88,.93)],[[20,30],300,3,2,'Wedstrijdvermogen',{w:[r5(L.W-5),r5(L.W+5)]}]][p.q-1]
+    :[[[1,2],90,10,6,'Vlot',pc(.95,.9)],[[4,8],150,5,3,'Drempeltempo',pc(1.03,.99)],[[10,15],180,4,2,'Wedstrijdtempo',{p:[L.race+4,L.race-4]}]][p.q-1];
+  const wu=bike?900:600,fits=o=>Math.floor((D-wu-300)/(o+off));let on=Math.round(v0+(v1-v0)*(p.g||0))*60;
+  while(on>v0*60&&fits(on)<min)on-=60;while(on>300&&fits(on)<1)on-=60;
+  const n=Math.max(1,Math.min(mx,fits(on)));
   return{b:[one(st(wu,'Warming-up',ez)),{r:n,s:[st(on,l,t),st(off,'Rustig',ez)]},one(st(D-wu-n*(on+off),'Cooling-down',ez))]};
 }
-const tm=x=>x<60?x+' sec':x%60?mmss(x)+' min':x/60+' min',tgt=t=>t.w?t.w[0]===t.w[1]?t.w[0]+' W':t.w.join('–')+' W':t.p?mmss(t.p[1])+'–'+mmss(t.p[0])+' per km':t.t||'';
+const hrB=()=>S.lthr?[.85,.9,.95,1].map(x=>Math.round(S.lthr*x)):S.hmax&&S.hrest?[.6,.7,.8,.9].map(x=>Math.round(S.hrest+(S.hmax-S.hrest)*x)):null;
+const brickT=()=>{const t=level().thr,h=hrB();return tgt({p:[t*1.29,t*1.14],h:h&&h[0]+'–'+(h[1]-1)})};
+const tm=x=>x<60?x+' sec':x%60?mmss(x)+' min':x/60+' min',tgt=t=>t.w?t.w[0]===t.w[1]?t.w[0]+' W':t.w.join('–')+' W':t.p?mmss(t.p[1])+'–'+mmss(t.p[0])+' per km'+(t.h?', hartslag '+t.h:''):t.t||'';
 function icu(x,p){const f=n=>(n>=60?Math.floor(n/60)+'m':'')+(n%60?n%60+'s':'');
-  return blocks(x,p).b.map(b=>(b.r>1?b.r+'x\n':'')+b.s.map(([n,l,t])=>`- ${l} ${f(n)} ${t.w?t.w.join('-')+'w':mmss(t.p[0])+'-'+mmss(t.p[1])+'/km Pace'}`).join('\n')).join('\n\n')}
+  return blocks(x,p).b.map(b=>(b.r>1?b.r+'x\n':'')+b.s.map(([n,l,t])=>`- ${l} ${f(n)} ${t.w?t.w.join('-')+'w':t.p?mmss(t.p[0])+'-'+mmss(t.p[1])+'/km Pace':''}`.trim()).join('\n')).join('\n\n')}
 function card(x,p){const o=blocks(x,p),li=(a,b,c)=>`<li><b>${a}</b><span>${b}</span>${c?`<span>${c}</span>`:''}</li>`;
-  return`<article class="card ${x.sp}"><h3>${x.name}</h3><p>${dur(x.dur)} vanaf ${hm(x.at)}</p>${x.warn?`<p><b>${x.warn}</b></p>`:''}<ol>${o.ex?o.ex.map(e=>li(...e)).join(''):o.b.map(b=>(b.r>1?`<li class="rep">${b.r} keer:</li>`:'')+b.s.map(([n,l,t])=>li(tm(n),l,tgt(t))).join('')).join('')}</ol>${x.sp==='fi'||x.sp==='lo'?`<button id="c-${x.id}" data-c="${x.id}">Kopieer voor Intervals.icu</button>`:''}</article>`}
-const sumr=(x,p)=>{const o=blocks(x,p);if(o.ex)return x.txt;const b=o.b.find(b=>b.r>1);return b?`${b.r} × ${tm(b.s[0][0])} ${b.s[0][1].toLowerCase()}${tgt(b.s[0][2])?', '+tgt(b.s[0][2]):''}`:o.b[0].s[0][1]+(tgt(o.b[0].s[0][2])?', '+tgt(o.b[0].s[0][2]):'')};
+  return`<article class="card ${x.sp}"><h3>${x.name}</h3><p>${dur(x.dur)} vanaf ${hm(x.at)}</p>${x.warn?`<p><b>${x.warn}</b></p>`:''}<ol>${o.ex?o.ex.map(e=>li(...e)).join(''):o.b.map(b=>(b.r>1?`<li class="rep">${b.r} keer:</li>`:'')+b.s.map(([n,l,t])=>li(tm(n),l,tgt(t))).join('')).join('')}${x.brick?li(x.brick+' min','Direct daarna rustig lopen',brickT()):''}</ol>${o.note?`<p style="margin-bottom:12px">${o.note}</p>`:''}${x.sp==='fi'||x.sp==='lo'?`<button id="c-${x.id}" data-c="${x.id}">Kopieer voor Intervals.icu</button>`:''}</article>`}
+const sumr=(x,p)=>{const o=blocks(x,p);if(o.ex||x.test)return x.txt;const b=o.b.find(b=>b.r>1);return b?`${b.r} × ${tm(b.s[0][0])} ${b.s[0][1].toLowerCase()}${tgt(b.s[0][2])?', '+tgt(b.s[0][2]):''}`:o.b[0].s[0][1]+(tgt(o.b[0].s[0][2])?', '+tgt(o.b[0].s[0][2]):'')};
 let now;
 function today(){
   const keep=cur,i=(new Date().getDay()+6)%7;cur=mon(new Date());now=plan();
@@ -248,12 +265,13 @@ function days(p){
 function plan(){
   const p=phase(),L=sessions(p),D=days(p),w=week(cur),left=[];
   const room=d=>d.cap-d.used-(d.items.length?15:0);
-  const put=(x,d,n)=>{x.dur=n;d.used+=n+(d.items.length?15:0);d.items.push(x)};
+  // Na een lange rit van minstens 90 minuten volgt een kort loopje, als daar tijd voor is.
+  const put=(x,d,n)=>{x.dur=n;x.brick=x.brick&&n>=90&&!d.easy&&room(d)-n>=x.brick?x.brick:0;d.used+=n+x.brick+(d.items.length?15:0);d.items.push(x)};
   const heavy=d=>d&&d.items.some(x=>x.hard||x.long);
   for(const x of L)if(w.mv[x.id]!=null){const d=D[w.mv[x.id]];x.moved=1;x.warn=room(d)<x.want?'Past krap of niet in deze dag':d.easy&&(x.hard||x.long)?'Zwaar voor een hersteldag':'';put(x,d,x.want)}
   for(const x of L){if(x.moved)continue;let best=null,bs=-1e9;
     for(const d of D){const n=Math.floor(Math.min(x.want,room(d),d.one)/5)*5,H=x.hard||x.long;
-      if(n<Math.max(30,x.want*.6)||d.items.length>1||d.items.some(y=>y.sp===x.sp)||H&&(d.easy||heavy(d)))continue;
+      if(n<(x.test?x.want:Math.max(30,x.want*.6))||x.sp==='lo'&&d.items.some(y=>y.brick)||d.items.length>1||d.items.some(y=>y.sp===x.sp)||H&&(d.easy||heavy(d)))continue;
       let s=n/x.want*100-15*d.items.length;
       if(H){if(heavy(D[d.i-1]))s-=30;if(heavy(D[d.i+1]))s-=30}
       if(x.long)s+=d.cap/20;
@@ -262,7 +280,7 @@ function plan(){
       if(!H&&d.easy)s+=x.sp==='kr'?-20:5;
       if(s>bs){bs=s;best=[d,n]}}
     if(best)put(x,...best);else left.push(x)}
-  for(const d of D){d.items.sort((a,b)=>(b.hard||b.long?1:0)-(a.hard||a.long?1:0));let t=d.start;for(const x of d.items){x.at=r5(t);t=x.at+x.dur+15}}
+  for(const d of D){d.items.sort((a,b)=>(b.hard||b.long?1:0)-(a.hard||a.long?1:0));let t=d.start;for(const x of d.items){x.at=r5(t);t=x.at+x.dur+x.brick+15}}
   return{p,D,left};
 }
 const mvSel=(x,i)=>`<select id="mv-${x.id}" data-mv="${x.id}" aria-label="Dag voor ${x.name}">${i<0?'<option value="">Kies een dag</option>':''}${DN.map((n,j)=>`<option value="${j}"${j===i?' selected':''}>${n}</option>`).join('')}</select>`;
@@ -273,15 +291,15 @@ function draw(){
   const short=p.left>0&&p.left<{kwart:8,halve:12,hele:20}[S.dist]&&iso(cur)===iso(mon(new Date()));
   $('phase').innerHTML=`<strong>${p.n}</strong> ${p.left>0?`Nog ${p.left} ${p.left===1?'week':'weken'} tot je wedstrijd. `:''}${p.txt}${short?' Let op: dit is een korte voorbereiding voor deze afstand.':''}`;
   $('kindl').hidden=p.auto==null;$('kind').value=w.h||'';$('kind').options[0].textContent=`Automatisch (${p.auto?'herstelweek':'gewone week'})`;
-  const sum={};D.forEach(d=>d.items.forEach(x=>sum[x.sp]=(sum[x.sp]||0)+x.dur));
+  const sum={};D.forEach(d=>d.items.forEach(x=>{sum[x.sp]=(sum[x.sp]||0)+x.dur;if(x.brick)sum.lo=(sum.lo||0)+x.brick}));
   $('tot').innerHTML=Object.keys(SP).filter(k=>sum[k]).map(k=>`<span class="${k}">${SP[k]} <b>${dur(sum[k])}</b></span>`).join('');
   const pc=x=>x/14.4+'%',blk=(c,a,b)=>`<i class="${c}" style="left:${pc(a)};width:${pc(Math.min(1440,b)-a)}"></i>`;
   $('days').innerHTML=D.map(d=>{const q=d.k!=='vrij'&&S.times[d.k].map(m);
     return`<div class="day"><div class="dh"><h3>${DN[d.i]} ${add(cur,d.i).getDate()}</h3><select id="r-${d.i}" data-r="${d.i}" aria-label="Dienst op ${DN[d.i]}"><option value="vrij">Vrij</option>${Object.keys(T0).map(k=>`<option value="${k}"${k===d.k?' selected':''}>${T0[k][0]}</option>`).join('')}</select><label class="tired"><input type="checkbox" id="t-${d.i}" data-t="${d.i}"${w.t[d.i]?' checked':''}>Moe</label></div>
-<div><div class="bar" role="img" aria-label="${q?'Dienst '+S.times[d.k].join(' tot '):'Vrij'}">${d.carry?blk('wrk',0,d.carry):''}${q?blk('wrk',q[0],q[1]<=q[0]?1440:q[1]):''}${d.items.map(x=>blk('tr '+x.sp,x.at,x.at+x.dur)).join('')}</div><div class="hrs"><span>0</span><span>6</span><span>12</span><span>18</span><span>24 uur</span></div>
+<div><div class="bar" role="img" aria-label="${q?'Dienst '+S.times[d.k].join(' tot '):'Vrij'}">${d.carry?blk('wrk',0,d.carry):''}${q?blk('wrk',q[0],q[1]<=q[0]?1440:q[1]):''}${d.items.map(x=>blk('tr '+x.sp,x.at,x.at+x.dur)+(x.brick?blk('tr lo',x.at+x.dur,x.at+x.dur+x.brick):'')).join('')}</div><div class="hrs"><span>0</span><span>6</span><span>12</span><span>18</span><span>24 uur</span></div>
 ${d.note?`<p class="note">${d.note}</p>`:d.items.length?'':'<p class="note">Geen training</p>'}
-${d.items.map(x=>`<div class="s ${x.sp}${w.dn[x.id]?' done':''}"><input type="checkbox" id="d-${x.id}" data-d="${x.id}" aria-label="${x.name} gedaan"${w.dn[x.id]?' checked':''}><div><b>${x.name}</b>, ${dur(x.dur)} vanaf ${hm(x.at)}<p>${sumr(x,p)}${x.dur<x.want?' (ingekort van '+dur(x.want)+')':''}</p>${x.warn?`<em>${x.warn}</em>`:''}</div>${mvSel(x,d.i)}</div>`).join('')}</div></div>`}).join('');
-  $('left').innerHTML=left.length?`<h2 style="margin-top:24px">Past deze week niet</h2><p class="note">Sla deze gerust over, of zet ze zelf op een dag.</p>`+left.map(x=>`<div class="s ${x.sp}"><span></span><div><b>${x.name}</b>, ${dur(x.want)}<p>${x.txt}</p></div>${mvSel(x,-1)}</div>`).join(''):'';
+${d.items.map(x=>`<div class="s ${x.sp}${w.dn[x.id]?' done':''}"><input type="checkbox" id="d-${x.id}" data-d="${x.id}" aria-label="${x.name} gedaan"${w.dn[x.id]?' checked':''}><div><b>${x.name}</b>, ${dur(x.dur)} vanaf ${hm(x.at)}<p>${sumr(x,p)}${x.dur<x.want?' (ingekort van '+dur(x.want)+')':''}${x.brick?`. Direct daarna ${x.brick} min rustig lopen`:''}</p>${x.warn?`<em>${x.warn}</em>`:''}</div>${mvSel(x,d.i)}</div>`).join('')}</div></div>`}).join('');
+  $('left').innerHTML=left.length?`<h2 style="margin-top:24px">Past deze week niet</h2><p class="note">Sla deze gerust over, of zet ze zelf op een dag.</p>`+left.map(x=>`<div class="s ${x.sp}"><span></span><div><b>${x.name}</b>, ${dur(x.want)}<p>${sumr({...x,dur:x.want},p)}</p></div>${mvSel(x,-1)}</div>`).join(''):'';
   if(f&&$(f)&&document.activeElement!==$(f))$(f).focus({preventScroll:true});
 }
 // Waardes die leeg mogen blijven. okOpt controleert er één, optErr controleert of ze onderling kunnen kloppen.
@@ -297,13 +315,13 @@ function overview(){
   if(!s){$('rows').innerHTML='';$('pt').textContent=S.hnow&&S.hmaxw?'Je wedstrijd is al geweest. Kies bij Profiel een nieuwe wedstrijddatum.':'Vul bij Profiel onder Jouw opbouw in hoeveel uur je nu traint en hoeveel uur je maximaal kunt. Dan zie je hier je opbouw per week.';return}
   const now=mon(new Date()),W=s.W.filter(x=>x.d>=now),top=Math.max(...s.W.map(x=>x.H));
   $('pt').textContent=`Van ${uur(s.from[0])} naar ${uur(s.peak*60)} duurtraining per week. Krachttraining komt daar nog bij. Tik op een week om hem te openen.`+(s.peak<S.hmaxw-.25?` Je maximum van ${uur(S.hmaxw*60)} haal je niet, omdat de opbouw dan te snel zou gaan.`:'')+' Wat door je diensten niet past, zie je bij die week.';
-  $('rows').innerHTML=W.map(x=>`<button class="wk${x.p.auto==null||x.p.n==='Herstelweek'?' rust':''}" id="w-${iso(x.d)}" data-w="${iso(x.d)}"${+x.d===+now?' aria-current="date"':''}><span>${nf(x.d)} – ${nf(add(x.d,6))}</span><span>${uur(x.H)}</span><small><b>${x.p.n}</b>${+x.d===+now?', deze week':''}. ${x.p.left===0?'Wedstrijd op '+DN[x.p.race].toLowerCase():`Lange rit ${dur(r5(x.ride))}, lange loop ${dur(r5(x.run))}`}</small><i style="width:${x.H/top*100}%"></i></button>`).join('');
+  $('rows').innerHTML=W.map(x=>`<button class="wk${x.p.auto==null||x.p.n==='Herstelweek'?' rust':''}" id="w-${iso(x.d)}" data-w="${iso(x.d)}"${+x.d===+now?' aria-current="date"':''}><span>${nf(x.d)} – ${nf(add(x.d,6))}</span><span>${uur(x.H)}</span><small><b>${x.p.n}</b>${+x.d===+now?', deze week':''}. ${x.p.left===0?'Wedstrijd op '+DN[x.p.race].toLowerCase():`Lange rit ${dur(r5(x.ride))}, lange loop ${dur(r5(x.run))}${x.p.test?x.p.test==='l'?'. Looptest':x.base<7?'. Zwemtest':'. Fietstest en zwemtest':''}`}</small><i style="width:${x.H/top*100}%"></i></button>`).join('');
 }
 function zones(){
   const N=['Herstel','Rustige duur','Tempo','Drempel','Boven drempel'],R=Math.round,thr=level().thr;
   // Vier grenzen geven vijf zones. up: hoger is zwaarder (hartslag, watt).
   const up=b=>['onder '+b[0],...[0,1,2].map(i=>b[i]+'–'+(b[i+1]-1)),'vanaf '+b[3]];
-  const hr=S.lthr?[.85,.9,.95,1].map(x=>R(S.lthr*x)):S.hmax&&S.hrest?[.6,.7,.8,.9].map(x=>R(S.hrest+(S.hmax-S.hrest)*x)):null;
+  const hr=hrB();
   const h=hr?up(hr):Array(5).fill('–'),w=up([.56,.76,.91,1.06].map(x=>R(S.ftp*x)));
   const q=[1.29,1.14,1.06,.99].map(x=>R(thr*x)),l=['boven '+mmss(q[0]),mmss(q[0])+'–'+mmss(q[1]),mmss(q[1]-1)+'–'+mmss(q[2]),mmss(q[2]-1)+'–'+mmss(q[3]),'onder '+mmss(q[3])];
   $('ztb').innerHTML=N.map((n,i)=>`<tr><th scope="row">Z${i+1}<small>${n}</small></th><td>${h[i]}</td><td>${w[i]}</td><td>${l[i]}</td></tr>`).join('');
@@ -345,7 +363,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   if(b.dataset.c){const x=now.D.flatMap(d=>d.items).find(y=>y.id===b.dataset.c);try{await navigator.clipboard.writeText(icu(x,now.p));$('msg0').textContent=x.name+' gekopieerd. Plak hem in Intervals.icu bij een nieuwe '+(x.sp==='fi'?'fietstraining':'looptraining')+'.';b.textContent='Gekopieerd'}catch{$('msg0').textContent='Kopiëren lukt niet in deze weergave.'}}});
 $('prev').onclick=()=>{cur=add(cur,-7);draw()};$('next').onclick=()=>{cur=add(cur,7);draw()};$('today').onclick=()=>{cur=mon(new Date());draw()};
 $('reset').onclick=()=>{own().mv={};save();draw();$('msg').textContent='De planner heeft de week opnieuw ingedeeld.'};
-$('copy').onclick=async()=>{const s=`Week ${$('wk').textContent}\n`+last.D.map(d=>`${DN[d.i]} (${d.k==='vrij'?'vrij':T0[d.k][0].toLowerCase()}): `+(d.items.map(x=>`${hm(x.at)} ${x.name}, ${dur(x.dur)}`).join(' + ')||d.note||'geen training')).join('\n');
+$('copy').onclick=async()=>{const s=`Week ${$('wk').textContent}\n`+last.D.map(d=>`${DN[d.i]} (${d.k==='vrij'?'vrij':T0[d.k][0].toLowerCase()}): `+(d.items.map(x=>`${hm(x.at)} ${x.name}, ${dur(x.dur)}${x.brick?` en direct ${x.brick} min lopen`:''}`).join(' + ')||d.note||'geen training')).join('\n');
   try{await navigator.clipboard.writeText(s);$('msg').textContent='Week gekopieerd.'}catch{$('msg').textContent='Kopiëren lukt niet in deze weergave.'}};
 // Back-up: controleert elk gegeven en geeft een schone kopie terug, of null als er iets niet klopt.
 const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);

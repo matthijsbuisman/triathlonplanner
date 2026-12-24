@@ -88,6 +88,12 @@ body.dragging #sheet{visibility:hidden}
 .pr{height:46px;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid var(--line)}.pr i{min-width:2px;border-radius:3px 3px 0 0;background:var(--c)}
 .cb ol{list-style:none;margin:0;padding:0;display:grid;gap:7px}.cb li{display:grid;grid-template-columns:88px minmax(0,1fr);gap:8px;line-height:1.4}.cb li b{font-weight:600}.cb small{display:block;font-size:15px;color:var(--soft)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.two>.all{grid-column:1/-1}.undone{color:var(--mossx);border-color:var(--mossx)}
+.ov{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.log{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end;padding-top:10px;border-top:1px solid var(--line)}.log input,.log select{width:100%}.log p{grid-column:1/-1}
+.b.sk{background:var(--card);color:var(--soft);border:1px dashed var(--edge);text-decoration:line-through}.sk>.ch{background:var(--track);color:var(--soft)}
+#gem{max-width:640px;margin-bottom:14px;background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:4px 14px}#gem summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-weight:600}#gem summary::after{content:"Bekijk";color:var(--mossx)}#gem[open] summary::after{content:"Sluit"}
+.gm{padding:12px 0;border-top:1px solid var(--line)}.gm .act{margin:10px 0 0;gap:8px}
+#gedaan{max-width:640px;margin:18px 0 26px}.gd{padding:10px 0;border-top:1px solid var(--line)}.gd p{display:flex;justify-content:space-between;gap:10px}.gd i{display:block;height:8px;border-radius:4px;background:var(--track);overflow:hidden;margin:6px 0}.gd i b{display:block;height:100%;background:var(--fi)}
 /* Dagagenda */
 #let>div{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:12px 14px;margin-bottom:14px;max-width:640px}#let .act{margin:10px 0 0}#let .err{border-color:var(--bad)}
 #nu{max-width:640px;display:grid;gap:8px}
@@ -105,7 +111,7 @@ body.dragging #sheet{visibility:hidden}
 .wk small{grid-column:1/-1;font-size:14px;color:var(--soft)}.wk i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--fi)}.wk.rust i{background:var(--edge)}
 </style>
 <main class="w"><div id="let" role="status"></div><div id="toast" class="v-ag" role="status"></div><p id="hint" role="status" hidden></p>
-<section class="v-nu" aria-label="Dagagenda"><div id="ds" class="wd"></div><div id="dset" class="set"></div><div id="nu"></div><p id="mor"></p></section>
+<details id="gem" class="v-ag" hidden></details><section class="v-nu" aria-label="Dagagenda"><div id="ds" class="wd"></div><div id="dset" class="set"></div><div id="nu"></div><p id="mor"></p></section>
 <section class="v-week" aria-label="Weekagenda"><div class="cal"><div id="wh" class="wd"></div><div class="hr" id="hr"><div id="grid"></div></div></div>
 <div id="tot"></div><p class="note">Tik op een training voor de uitleg. Verplaatsen? Houd hem even vast en sleep hem. Met een muis kun je meteen slepen. Veeg naar links of rechts voor een andere week.</p>
 <p id="phase" style="margin-top:10px"></p><div id="left"></div>
@@ -119,7 +125,7 @@ body.dragging #sheet{visibility:hidden}
 <div class="blok"><h2>Tijden van je diensten</h2><p class="note">De planner houdt deze tijden en je reistijd vrij.</p><div id="times"></div><label id="reis">Reistijd enkele reis, min<input type="number" id="commute" min="0" max="150" step="5"></label></div>
 <dialog id="rdlg" aria-labelledby="rdh"><h2 id="rdh">Diensten aanpassen?</h2><p id="rdt" style="margin-top:8px"></p><ul id="rdl" tabindex="0"></ul><p class="note">Je schema, je vinkjes en wat je zelf hebt verplaatst, blijven bewaard.</p>
 <div class="act"><button id="rno">Annuleren</button><button id="rja" class="go">Ja, aanpassen</button></div></dialog></section>
-<section class="v-plan"><h2>Naar je wedstrijd</h2><p id="pt" style="margin-top:8px;max-width:68ch"></p><button id="pgo" data-v="prof" style="margin-top:14px">Naar Profiel</button><div id="rows"></div>
+<section class="v-plan"><h2>Naar je wedstrijd</h2><p id="pt" style="margin-top:8px;max-width:68ch"></p><button id="pgo" data-v="prof" style="margin-top:14px">Naar Profiel</button><div id="gedaan"></div><div id="rows"></div>
 <div id="goal"><h2 id="gh"></h2><div id="splits"></div><p id="verd"></p><p class="note" style="margin-top:8px">Ruwe schatting voor een vlak parcours. Wind, voeding en hitte tellen niet mee.</p></div></section>
 <div class="v-prof">
 <style>
@@ -172,7 +178,7 @@ body.dragging #sheet{visibility:hidden}
 <table id="zt"><thead><tr><th scope="col">Zone</th><th scope="col">Hartslag</th><th scope="col">Fiets, watt</th><th scope="col">Loop, per km</th></tr></thead><tbody id="ztb"></tbody></table>
 <p id="zn" class="note"></p></section>
 <section id="uitleg"><h2>Zo deelt de planner in</h2>
-<ul><li>Lange en zware trainingen krijgen eerst een plek, op dagen met de meeste ruimte.</li><li>Na een nachtdienst, een korte nacht of als je “Moe” aanvinkt, komen er alleen rustige trainingen.</li><li>Vul je bij Profiel je opbouw in, dan groeien je uren en lange trainingen langzaam: uren hooguit 8% per opbouwweek.</li><li>In de opbouw worden je tempoblokken langzaam langer. Na een lange rit volgt een kort loopje, als daar tijd voor is.</li><li>Ongeveer elke acht weken krijg je een test voor fietsen, zwemmen en lopen. Vul de uitslag daarna zelf in bij Profiel.</li><li>Zware dagen worden zo veel mogelijk uit elkaar gezet.</li><li>Elke vierde week is lichter. Bij Week kun je dat per week zelf aanpassen. Richting de wedstrijd neemt de omvang af.</li><li>Wat niet past, wordt niet in je week gepropt maar apart getoond.</li><li>Je rooster, de tijden van je diensten en je reistijd vul je in bij Werk.</li><li>Volg je een eigen schema, dan staan je trainingen op de dagen uit dat schema. De app kiest een begintijd rond je dienst en waarschuwt als het niet past. Je versleept zo’n training zelf.</li><li>Verplaats je zelf een training, dan blijft de rest van die week staan. Verander je daarna een dienst, dan deelt de planner de andere trainingen opnieuw in. Wat je hebt afgevinkt, blijft staan.</li></ul>
+<ul><li>Lange en zware trainingen krijgen eerst een plek, op dagen met de meeste ruimte.</li><li>Na een nachtdienst, een korte nacht of als je “Moe” aanvinkt, komen er alleen rustige trainingen.</li><li>Vul je bij Profiel je opbouw in, dan groeien je uren en lange trainingen langzaam: uren hooguit 8% per opbouwweek.</li><li>In de opbouw worden je tempoblokken langzaam langer. Na een lange rit volgt een kort loopje, als daar tijd voor is.</li><li>Ongeveer elke acht weken krijg je een test voor fietsen, zwemmen en lopen. Vul de uitslag daarna zelf in bij Profiel.</li><li>Na “Klaar” kun je invullen hoelang je echt trainde en hoe zwaar het was. Bij Seizoen zie je gepland naast gedaan.</li><li>Heb je een training gemist, dan adviseert de app een andere dag in dezelfde week, soms in plaats van een rustige training, of om hem over te slaan. Jij beslist.</li><li>Zware dagen worden zo veel mogelijk uit elkaar gezet.</li><li>Elke vierde week is lichter. Bij Week kun je dat per week zelf aanpassen. Richting de wedstrijd neemt de omvang af.</li><li>Wat niet past, wordt niet in je week gepropt maar apart getoond.</li><li>Je rooster, de tijden van je diensten en je reistijd vul je in bij Werk.</li><li>Volg je een eigen schema, dan staan je trainingen op de dagen uit dat schema. De app kiest een begintijd rond je dienst en waarschuwt als het niet past. Je versleept zo’n training zelf.</li><li>Verplaats je zelf een training, dan blijft de rest van die week staan. Verander je daarna een dienst, dan deelt de planner de andere trainingen opnieuw in. Wat je hebt afgevinkt, blijft staan.</li></ul>
 <p class="note">Testversie met algemene vuistregels, nog niet gecontroleerd door een triathlontrainer. Het is een planningshulp, geen persoonlijk trainings- of medisch advies. Het eerste rooster, de wedstrijddatum en het zwemtempo zijn voorbeelden. Watts volgen uit je FTP. Looptempo’s volgen uit je drempeltempo, of uit je recente loop als je dat leeg laat. Je invoer blijft alleen in deze browser bewaard.</p></section>
 <section id="backup"><h2>Back-up</h2>
 <p>Bewaar al je instellingen en weken in een bestand. Ook je hartslagwaardes staan erin. Het bestand is niet beveiligd, dus bewaar het op een plek die alleen van jou is.</p>
@@ -319,14 +325,17 @@ function icu(x,p){const f=n=>(n>=60?Math.floor(n/60)+'m':'')+(n%60?n%60+'s':'');
 // Hoe zwaar een stap is, voor het plaatje op de kaart (0 tot 100).
 const zwaar=l=>/^Rust$/.test(l)?8:/^Rustig (lopen|fietsen|zwemmen)/.test(l)?50:/^(Rustig|Warming|Cooling|Uitlopen)/.test(l)?40:/^Techniek/.test(l)?60:/^(Vlot|Test|Versnelling)/.test(l)?100:88;
 const tms=x=>x>=3600?dur(x/60):tm(x),tot=x=>x.dur+(x.brick||0);
+// Wat je na de training invult. log: per training m (echte minuten) en g (1 heel licht tot 5 heel zwaar).
+const GEV=['','Heel licht','Licht','Goed te doen','Zwaar','Heel zwaar'];
+const logv=(x,l,q)=>`<div class="log"><label>Echte duur, min<input type="number" inputmode="numeric" id="${q}m-${x.id}" data-lm="${x.id}" min="1" max="900" value="${l.m||''}" placeholder="${tot(x)}"></label><label>Hoe voelde het?<select id="${q}g-${x.id}" data-lg="${x.id}"><option value="">Kies</option>${[1,2,3,4,5].map(g=>`<option value="${g}"${l.g===g?' selected':''}>${GEV[g]}</option>`).join('')}</select></label><p class="note">Vul je geen duur in, dan telt de geplande duur.</p></div>`;
 function card(x,p,i,sheet){
-  const o=blocks(x,p),done=week(cur).dn[x.id],q=(sheet?'s':'n')+'-',li=(a,b,c)=>`<li><b>${a}</b><span>${b}${c?`<small>${c}</small>`:''}</span></li>`,bar=(n,z,c='')=>`<i class="${c}" style="flex:${n} 1 0;height:${z}%;opacity:${z>55?1:.5}"></i>`;
+  const o=blocks(x,p),wk=week(cur),done=wk.dn[x.id],lg=wk.log?.[x.id]||{},q=(sheet?'s':'n')+'-',li=(a,b,c)=>`<li><b>${a}</b><span>${b}${c?`<small>${c}</small>`:''}</span></li>`,bar=(n,z,c='')=>`<i class="${c}" style="flex:${n} 1 0;height:${z}%;opacity:${z>55?1:.5}"></i>`;
   const bars=o.ex?'':o.b.map(b=>Array(b.r).fill(b.s.map(([n,l])=>bar(n,zwaar(l))).join('')).join('')).join('')+(x.brick?bar(x.brick*60,55,'lo'):'');
   const steps=o.ex?o.ex.map(e=>li(...e)).join(''):o.b.map(b=>b.r>1?li(`${b.r} × ${tms(b.s[0][0])}`,b.s[0][1],[tgt(b.s[0][2]),`steeds ${tms(b.s[1][0])} ${b.s[1][1].toLowerCase()}`].filter(Boolean).join(', ')):b.s.map(([n,l,t])=>li(tms(n),l,tgt(t))).join('')).join('')+(x.brick?li(x.brick+' min','Direct daarna rustig lopen',brickT()):'');
-  return`<article class="card ${x.sp}${done?' done':''}"><div class="ch"><div><h3>${x.name}</h3><p>${DN[i]} ${hm(x.at)}–${hm(x.at+tot(x))}${done?', klaar':''}</p></div><strong>${dur(tot(x))}</strong>${sheet?'<button data-x="1" aria-label="Uitleg sluiten">✕</button>':''}</div><div class="cb">${x.warn?`<p class="warn">${x.warn}</p>`:''}${bars?`<div class="pr" role="img" aria-label="Opbouw van de training: hoe hoger het blok, hoe zwaarder">${bars}</div>`:''}<ol>${steps}</ol>${x.dur<x.want?`<p class="note">Ingekort van ${dur(x.want)}, zodat hij past.</p>`:''}${o.note?`<p>${o.note}</p>`:''}
-<div class="two"><button id="${q}k-${x.id}" data-k="${x.id}" class="${done?'undone':'go'}">${done?'Toch niet klaar':'Klaar'}</button><button id="${q}o-${x.id}" data-o="${x.id}" aria-expanded="${mvo===x.id}">Verplaatsen</button>
+  return`<article class="card ${x.sp}${done?' done':x.sk?' sk':''}"><div class="ch"><div><h3>${x.name}</h3><p>${DN[i]} ${hm(x.at)}–${hm(x.at+tot(x))}${done?', klaar':x.sk?', overgeslagen':''}</p></div><strong>${dur(tot(x))}</strong>${sheet?'<button data-x="1" aria-label="Uitleg sluiten">✕</button>':''}</div><div class="cb">${x.warn?`<p class="warn">${x.warn}</p>`:''}${bars?`<div class="pr" role="img" aria-label="Opbouw van de training: hoe hoger het blok, hoe zwaarder">${bars}</div>`:''}<ol>${steps}</ol>${x.dur<x.want?`<p class="note">Ingekort van ${dur(x.want)}, zodat hij past.</p>`:''}${o.note?`<p>${o.note}</p>`:''}
+${done?logv(x,lg,q):''}<div class="two"><button id="${q}k-${x.id}" data-k="${x.id}" class="${done?'undone':'go'}">${done?'Toch niet klaar':'Klaar'}</button><button id="${q}o-${x.id}" data-o="${x.id}" aria-expanded="${mvo===x.id}">Verplaatsen</button>
 ${mvo===x.id?`<label>Dag<select id="${q}d-${x.id}">${dopt(i)}</select></label><label>Begintijd<input type="time" id="${q}t-${x.id}" step="300" value="${hm(x.at)}"></label><button class="all go" data-go="${x.id}" data-q="${q}">Verplaats training</button>`:''}
-${x.sp==='zw'?'':`<button class="all" id="${q}c-${x.id}" data-c="${x.id}">Kopieer voor Intervals.icu</button>`}</div></div></article>`}
+${done?'':`<button class="${x.sp==='zw'?'all':''}" id="${q}s-${x.id}" data-s="${x.id}">${x.sk?'Toch doen':'Overslaan'}</button>`}${x.sp==='zw'?'':`<button class="${done?'all':''}" id="${q}c-${x.id}" data-c="${x.id}">${done?'Kopieer voor Intervals.icu':'Naar Intervals.icu'}</button>`}</div></div></article>`}
 const dopt=i=>DN.map((n,j)=>`<option value="${j}"${j===i?' selected':''}>${n}</option>`).join('');
 const sumr=(x,p)=>{const o=blocks(x,p);if(o.ex||x.test)return x.txt;const b=o.b.find(b=>b.r>1);return b?`${b.r} × ${tm(b.s[0][0])} ${b.s[0][1].toLowerCase()}${tgt(b.s[0][2])?', '+tgt(b.s[0][2]):''}`:o.b[0].s[0][1]+(tgt(o.b[0].s[0][2])?', '+tgt(o.b[0].s[0][2]):'')};
 // sel: gekozen dag. open: training met uitleg in de week. mvo: training waarvan Verplaatsen openstaat. undo: vorige indeling.
@@ -358,9 +367,9 @@ function days(p){
 }
 // Zoekt een begintijd op de dag uit je schema: eerst met ruimte om je dienst heen, anders krapper. Zwemmen zo mogelijk als het bad open is.
 function slot(x,d){
-  const n=tot(x),c=S.commute,up=t=>Math.ceil(t/5)*5,bad=x.sp==='zw'&&S.plan.bad;
+  const n=tot(x),c=S.commute,up=t=>Math.ceil(t/5)*5,bad=x.sp==='zw'&&eig()&&S.plan.bad;
   for(const ruim of[1,0]){
-    const bz=d.items.filter(y=>y.at!=null).map(y=>[y.at-15,y.at+tot(y)+15]);
+    const bz=d.items.filter(y=>y.at!=null&&!y.sk).map(y=>[y.at-15,y.at+tot(y)+15]);
     if(d.k!=='vrij'){const[s,e]=S.times[d.k].map(m),nt=e<=s;bz.push([s-c-(ruim?nt?150:45:0),nt?1440:e+c+(ruim?30:0)])}
     const vr=(a,b)=>{for(let t=up(Math.max(a,d.lo));t+n<=b;t+=5)if(!bz.some(([s,e])=>t<e&&t+n>s))return t},hi=ruim?1320:1410;
     if(bad)for(const o of bad[d.i]){const t=vr(m(o[0]),Math.min(hi,m(o[1])));if(t!=null)return t}
@@ -370,10 +379,10 @@ function slot(x,d){
 function planEigen(){
   const wk=S.plan.weken[iso(cur)],p={...phase(),txt:wk?'Uit je eigen schema.':'Je schema heeft geen trainingen voor deze week.'},L=sessions(p),D=days(p),w=week(cur),pos=w.pos||{},left=[];
   if(wk)p.n=wk.n;
-  for(const x of L){const q=pos[x.id],v=q?q[0]:w.mv[x.id]??(x.opt?null:x.d);[x.dur,x.brick]=q?.length===4?q.slice(2):[x.want,x.brick];
+  for(const x of L){x.sk=!!w.sk?.[x.id];const q=pos[x.id],v=q?q[0]:w.mv[x.id]??(x.opt?null:x.d);[x.dur,x.brick]=q?.length===4?q.slice(2):[x.want,x.brick];
     if(v==null){left.push(x);continue}if(q)x.at=Math.max(0,Math.min(q[1],1440-tot(x)));D[v].items.push(x)}
   for(const d of D){for(const x of d.items.filter(x=>x.at==null).sort((a,b)=>(b.sp==='zw')-(a.sp==='zw')||tot(b)-tot(a)))x.at=slot(x,d);
-    for(const x of d.items)x.warn=clash(x,d,p);d.items.sort((a,b)=>a.at-b.at);if(d.note==='Rustdag'&&d.items.length)d.note=''}
+    for(const x of d.items)x.warn=x.sk?'':clash(x,d,p);d.items.sort((a,b)=>a.at-b.at);if(d.note==='Rustdag'&&d.items.length)d.note=''}
   return{p,D,left};
 }
 function plan(){
@@ -384,8 +393,8 @@ function plan(){
   const put=(x,d,n)=>{x.dur=n;x.brick=x.brick&&n>=90&&!d.easy&&room(d)-n>=x.brick?x.brick:0;d.used+=n+x.brick+(d.items.length?15:0);d.items.push(x)};
   const heavy=d=>d&&d.items.some(x=>x.hard||x.long);
   // pos: vaste plek [dag, begintijd, duur, loopje]. Zonder duur telt alleen dag en tijd. mv: door jou verplaatst.
-  for(const x of L){const q=pos[x.id],v=q?q[0]:w.mv[x.id];if(v==null)continue;const d=D[v];x.moved=1;
-    if(q?.length===4){[x.dur,x.brick]=q.slice(2);d.used+=tot(x)+(d.items.length?15:0);d.items.push(x)}
+  for(const x of L){x.sk=!!w.sk?.[x.id];const q=pos[x.id],v=q?q[0]:w.mv[x.id];if(v==null)continue;const d=D[v];x.moved=1;
+    if(q?.length===4){[x.dur,x.brick]=q.slice(2);if(!x.sk)d.used+=tot(x)+(d.items.length?15:0);d.items.push(x)}
     else{if(!q)x.warn=room(d)<x.want?'Past krap of niet in deze dag':d.easy&&(x.hard||x.long)?'Zwaar voor een hersteldag':'';put(x,d,x.want)}
     if(q)x.pin=Math.max(0,Math.min(q[1],1440-tot(x)))}
   for(const x of L){if(x.moved)continue;let best=null,bs=-1e9;
@@ -400,7 +409,7 @@ function plan(){
     if(best)put(x,...best);else left.push(x)}
   for(const d of D){d.items.sort((a,b)=>(b.hard||b.long?1:0)-(a.hard||a.long?1:0));const end=x=>x.at+tot(x),fix=d.items.filter(x=>x.pin!=null);for(const x of fix)x.at=x.pin;
     let t=d.start;for(const x of d.items){if(x.pin!=null)continue;x.at=r5(t);for(let c;c=fix.find(y=>x.at<end(y)+15&&end(x)+15>y.at);)x.at=Math.ceil((end(c)+15)/5)*5;t=end(x)+15}
-    if(fix.length)for(const x of d.items)x.warn=x.warn||clash(x,d,p);
+    if(fix.length)for(const x of d.items)x.warn=x.sk?'':x.warn||clash(x,d,p);
     d.items.sort((a,b)=>a.at-b.at)}
   return{p,D,left};
 }
@@ -410,23 +419,23 @@ function clash(x,d,p){
   if(d.carry)sh.push([0,d.carry]);
   if(sh.some(([s,e])=>hit(s,e)))return'Valt tijdens je dienst';
   if(sh.some(([s,e])=>hit(s-c,e+c)))return'Valt tijdens je reistijd';
-  const o=d.items.find(y=>y!==x&&hit(y.at,y.at+tot(y)));
+  const o=d.items.find(y=>y!==x&&!y.sk&&hit(y.at,y.at+tot(y)));
   return o?'Valt samen met '+o.name.toLowerCase():p.race!=null&&d.i>=p.race-1?'Te dicht op je wedstrijd':d.easy&&(x.hard||x.long)?'Zwaar voor een hersteldag'
     :x.k&&x.sp==='zw'&&S.plan.bad&&!S.plan.bad[d.i].some(o=>a>=m(o[0])&&b<=m(o[1]))?'Buiten de tijden van je zwembad':'';
 }
 const pin=w=>{w.pos=Object.fromEntries(Object.entries(w.pos||{}).filter(([id])=>!mine(id)));for(const d of last.D)for(const y of d.items)w.pos[y.id]=[d.i,y.at,y.dur,y.brick||0]};
 // Verplaatst één training en laat de rest van de week staan waar die stond.
-function place(id,i,at){
-  const x=last.D.flatMap(d=>d.items).find(y=>y.id===id),w=own(),old={k:iso(cur),mv:{...w.mv},pos:w.pos&&{...w.pos}};
+function place(id,i,at,weg){
+  const x=last.D.flatMap(d=>d.items).find(y=>y.id===id),w=own(),old={k:iso(cur),sk:w.sk&&{...w.sk},mv:{...w.mv},pos:w.pos&&{...w.pos}};
   if(x){at=Math.max(DAY0,Math.min(1440-tot(x),at));if(at===x.at&&last.D[i].items.includes(x))return}
-  pin(w);
+  pin(w);if(w.sk)delete w.sk[id];if(weg)w.sk={...w.sk,[weg]:true};
   w.mv={...w.mv,[id]:i};if(x)w.pos[id]=[i,at,x.dur,x.brick||0];
   undo=old;mvo=null;save();draw();
   const y=last.D[i].items.find(y=>y.id===id);toast(`${y.name}: ${DN[i].toLowerCase()} ${hm(y.at)}.${y.warn?` ${y.warn}!`:''}`);
 }
 const toast=t=>{$('toast').innerHTML=t?`<div><span>${t}</span><button id="undo">Zet terug</button></div>`:'';if(!t)undo=null};
 // Na een andere dienst of instelling deelt de planner opnieuw in. Wat klaar is, blijft staan. Wat jij verplaatst hebt, houdt zijn dag en tijd.
-const loose=w=>{if(!w?.pos)return;const e=Object.entries(w.pos).filter(([id])=>w.dn[id]||w.mv[id]!=null).map(([id,q])=>[id,w.dn[id]?q:q.slice(0,2)]);if(e.length)w.pos=Object.fromEntries(e);else delete w.pos};
+const loose=w=>{if(!w?.pos)return;const e=Object.entries(w.pos).filter(([id])=>w.dn[id]||w.sk?.[id]||w.mv[id]!=null).map(([id,q])=>[id,w.dn[id]||w.sk?.[id]?q:q.slice(0,2)]);if(e.length)w.pos=Object.fromEntries(e);else delete w.pos};
 const replan=ks=>{for(const k of ks)loose(S.weeks[k]);toast('')};
 const DAY0=360,HH=42,SH={vroeg:'Vroege dienst',dag:'Dagdienst of school',tussen:'Tussendienst',laat:'Late dienst',nacht:'Nachtdienst'};
 const BN={zw:'Zwem',fi:'Fiets',lo:'Loop'};
@@ -453,15 +462,15 @@ function rooster(){
 }
 function draw(){
   goal();zones();overview();const f=document.activeElement?.id,{p,D,left}=last=plan(),w=week(cur),td=mon(new Date()),nowI=+cur===+td?(new Date().getDay()+6)%7:-1;
-  const all=D.flatMap(d=>d.items),wd=(on,v)=>D.map(d=>`<button id="${v}-${d.i}" data-day="${d.i}" class="${d.i===on?'on':''}"${v==='dd'?` aria-pressed="${d.i===on}"`:''} aria-label="${DN[d.i]} ${nf(add(cur,d.i))}">${DN[d.i].slice(0,2)}<b>${add(cur,d.i).getDate()}</b>${v==='dd'?`<span class="dots">${d.items.map(x=>`<i class="${x.sp}"></i>`).join('')}</span>`:''}</button>`).join('');
+  const all=D.flatMap(d=>d.items),wd=(on,v)=>D.map(d=>`<button id="${v}-${d.i}" data-day="${d.i}" class="${d.i===on?'on':''}"${v==='dd'?` aria-pressed="${d.i===on}"`:''} aria-label="${DN[d.i]} ${nf(add(cur,d.i))}">${DN[d.i].slice(0,2)}<b>${add(cur,d.i).getDate()}</b>${v==='dd'?`<span class="dots">${d.items.filter(x=>!x.sk).map(x=>`<i class="${x.sp}"></i>`).join('')}</span>`:''}</button>`).join('');
   // Weekagenda
   const y=t=>(Math.max(DAY0,t)-DAY0)/60*HH,wrk=(d,a,b,t)=>b>DAY0?`<div class="wrk" style="--d:${d.i};top:${y(a)}px;height:${y(b)-y(a)}px">${t}</div>`:'';
   $('wh').innerHTML=wd(nowI,'wh');$('hr').style.height=18*HH+'px';
   $('hr').querySelectorAll(':scope>i,:scope>span').forEach(e=>e.remove());
   $('grid').insertAdjacentHTML('beforebegin',[6,9,12,15,18,21,24].map(u=>`<i style="top:${(u-6)*HH}px"></i><span style="top:${(u-6)*HH}px">${u}</span>`).join(''));
   $('grid').innerHTML=(nowI<0?'':`<div class="nowd" style="--d:${nowI}"></div>`)+D.map(d=>{const q=d.k!=='vrij'&&S.times[d.k].map(m);return(d.carry?wrk(d,0,d.carry,'Nacht'):'')+(q?wrk(d,q[0],q[1]<=q[0]?1440:q[1],`${T0[d.k][0].split(' ')[0]}<br>${dur((q[1]-q[0]+1440)%1440)}`):'')}).join('')
-    +D.map(d=>d.items.map(x=>`<button class="b ${x.sp}${w.dn[x.id]?' done':''}${x.warn?' bad':''}${open===x.id?' sel':''}" id="b-${x.id}" data-b="${x.id}" style="--d:${d.i};top:${y(x.at)}px;height:${tot(x)/60*HH}px${x.brick?`;--p:${x.dur/tot(x)*100}%`:''}" aria-label="${x.name}, ${dur(tot(x))}, ${DN[d.i]} ${hm(x.at)}${w.dn[x.id]?', klaar':''}${x.warn?'. '+x.warn:''}"><span>${w.dn[x.id]?'✓':''}${BN[x.sp]}</span><span>${dur(tot(x))}</span>${x.brick?'<span>+ loop</span>':''}</button>`).join('')).join('');
-  const sum={};all.forEach(x=>{sum[x.sp]=(sum[x.sp]||0)+x.dur;if(x.brick)sum.lo=(sum.lo||0)+x.brick});
+    +D.map(d=>[...d.items].sort((a,b)=>!!b.sk-!!a.sk).map(x=>`<button class="b ${x.sp}${w.dn[x.id]?' done':x.sk?' sk':''}${x.warn?' bad':''}${open===x.id?' sel':''}" id="b-${x.id}" data-b="${x.id}" style="--d:${d.i};top:${y(x.at)}px;height:${tot(x)/60*HH}px${x.brick?`;--p:${x.dur/tot(x)*100}%`:''}" aria-label="${x.name}, ${dur(tot(x))}, ${DN[d.i]} ${hm(x.at)}${w.dn[x.id]?', klaar':x.sk?', overgeslagen':''}${x.warn?'. '+x.warn:''}"><span>${w.dn[x.id]?'✓':''}${BN[x.sp]}</span><span>${dur(tot(x))}</span>${x.brick?'<span>+ loop</span>':''}</button>`).join('')).join('');
+  const sum={};all.forEach(x=>{if(x.sk)return;sum[x.sp]=(sum[x.sp]||0)+x.dur;if(x.brick)sum.lo=(sum.lo||0)+x.brick});
   $('tot').innerHTML=Object.keys(SP).filter(k=>sum[k]).map(k=>`<span class="${k}">${SP[k]} <b>${dur(sum[k])}</b></span>`).join('');
   const short=!eig()&&p.left>0&&p.left<{kwart:8,halve:12,hele:20}[S.dist]&&nowI>=0;
   $('phase').innerHTML=`<b>${esc(p.n)}.</b> ${p.txt}${short?' Let op: dit is een korte voorbereiding voor deze afstand.':''}`;
@@ -470,25 +479,56 @@ function draw(){
   $('left').innerHTML=left.length?`<h2 style="margin-top:20px">${eig()?'Mag, hoeft niet':'Past deze week niet'}</h2><p class="note">Sla deze gerust over, of zet ze zelf op een dag.</p>`+left.map(x=>`<div class="lf ${x.sp}"><p><b>${x.name}</b>, ${dur(x.want)}<br>${sumr({...x,dur:x.want},p)}</p><select id="mv-${x.id}" data-mv="${x.id}" aria-label="Dag voor ${x.name}"><option value="">Kies een dag</option>${dopt(-1)}</select></div>`).join(''):'';
   const od=D.find(d=>d.items.some(x=>x.id===open));$('sheet').innerHTML=od?card(od.items.find(x=>x.id===open),p,od.i,1):'';
   // Dagagenda
-  const d=D[sel],c=S.commute,ev=d.items.map(x=>({a:x.at,b:x.at+tot(x),h:card(x,p,sel)})),E=(a,b,k,t)=>ev.push({a,b,h:`<div class="ev ${k}">${t}</div>`}),go=(a,b,t)=>c&&E(a,b,'',t);
+  const d=D[sel],c=S.commute,ev=d.items.map(x=>x.sk?{a:x.at,b:x.at,h:`<div class="ev vr ov"><span><s>${x.name}</s><br>Overgeslagen</span><button id="n-s-${x.id}" data-s="${x.id}">Toch doen</button></div>`}:{a:x.at,b:x.at+tot(x),h:card(x,p,sel)}),E=(a,b,k,t)=>ev.push({a,b,h:`<div class="ev ${k}">${t}</div>`}),go=(a,b,t)=>c&&E(a,b,'',t);
   if(d.carry){E(0,d.carry,'di','Nachtdienst tot '+hm(d.carry));go(d.carry,d.carry+c,'Reizen, thuis om '+hm(d.carry+c))}
   if(d.k!=='vrij'){const[s,e]=S.times[d.k].map(m),n=e<=s;go(s-c,s,`Reizen, ${dur(c)}`);E(s,n?1440:e,'di',`${SH[d.k]} tot ${hm(e)}${n?' morgenochtend':''}`);if(!n)go(e,e+c,'Reizen, thuis om '+hm((e+c)%1440))}
   ev.sort((a,b)=>a.a-b.a);let end=null,H='';
   for(const v of ev){if(end!=null&&v.a-end>=30)H+=`<div class="r"><span>${hm(end)}</span><div class="ev vr">${d.carry&&end<=d.carry+c?'Slapen en vrij':'Vrij'}, ${dur(v.a-end)}</div></div>`;H+=`<div class="r"><span>${hm(Math.max(0,v.a))}</span>${v.h}</div>`;end=Math.max(end||0,v.b)}
-  const nx=D.slice(sel+1).find(q=>q.items.length);
-  if(!d.items.length)H+=`<div class="ev ru">Geen training${nx?`. Eerstvolgende: ${DN[nx.i].toLowerCase()}, ${nx.items[0].name.toLowerCase()}`:''}</div>`;
+  const ech=q=>q.items.filter(x=>!x.sk),nx=D.slice(sel+1).find(q=>ech(q).length);
+  if(!ech(d).length)H+=`<div class="ev ru">Geen training${nx?`. Eerstvolgende: ${DN[nx.i].toLowerCase()}, ${ech(nx)[0].name.toLowerCase()}`:''}</div>`;
   $('nu').innerHTML=(d.note?`<p class="note">${d.note}</p>`:'')+H;
   $('ds').innerHTML=wd(sel,'dd');$('dset').innerHTML=shOpt(d.k,'rd',sel)+moe(w.t[sel],'td',sel);
-  const mo=D[sel+1]?.items[0];let rust='';
+  const mo=D[sel+1]&&ech(D[sel+1])[0];let rust='';
   if(mo&&d.k!=='vrij'&&!D[sel+1].carry){const e=m(S.times[d.k][1])+c,u=1440-e+mo.at;if(u<12*60)rust=`<br><span class="note">Dat is ${dur(u)} nadat je thuis bent.</span>`}
   $('mor').innerHTML=mo?`<b>Morgen ${hm(mo.at)}:</b> ${mo.name.toLowerCase()}, ${dur(tot(mo))}${rust}`:'';
-  head(nowI);if(document.body.dataset.view==='ros')rooster();
+  head(nowI);if(document.body.dataset.view==='ros')rooster();if(document.body.dataset.view==='plan')gedaan();
+  gemist(nowI);
   if(f&&$(f)&&document.activeElement!==$(f))$(f).focus({preventScroll:true});
 }
+// Gemiste trainingen van deze week. Zoekt een dag die past: rond je dienst, niet te vol en niet naast een andere zware training.
+const zwaarX=x=>x.hard||x.long;
+function anders(x,nowI,veel){
+  const D=last.D,echt=d=>d.items.filter(y=>y!==x&&!y.sk&&(d.i>=nowI||week(cur).dn[y.id])),nu=new Date(),min=nu.getHours()*60+nu.getMinutes()+45;let best=null;
+  if(veel&&!zwaarX(x))return null;
+  // Een lange of zware training mag ook de plek van een rustige training in dezelfde sport innemen.
+  for(let i=nowI;i<7;i++)for(const weg of[null,...(zwaarX(x)?echt(D[i]).filter(y=>y.sp===x.sp&&!zwaarX(y)&&!week(cur).dn[y.id]):[])]){
+    const d={...D[i],items:echt(D[i]).filter(y=>y!==weg)},n=d.items.length;if(i===nowI)d.lo=Math.max(d.lo,min);
+    if(i===S.rest||n>1||!zwaarX(x)&&n||d.items.some(y=>y.sp===x.sp||y.long)||d.lo+tot(x)>1410)continue;
+    if(zwaarX(x)&&[i-1,i,i+1].some(j=>D[j]&&echt(D[j]).some(zwaarX)))continue;
+    if(n&&d.items.reduce((s,y)=>s+tot(y),tot(x))>(d.k==='vrij'?240:150))continue;
+    const at=slot(x,d);if(i===nowI&&at<min||clash({...x,at},d,last.p))continue;
+    const p=n+(weg?2:0);if(!best||p<best.p)best={i,at,p,weg}}
+  return best;
+}
+function gemist(nowI){
+  const G=$('gem'),w=week(cur),L=nowI<1||document.body.dataset.view==='nu'&&sel!==nowI?[]:last.D.slice(0,nowI).flatMap(d=>d.items.filter(x=>!w.dn[x.id]&&!x.sk).map(x=>({x,d})));
+  G.hidden=!L.length;if(!L.length){G.innerHTML='';return}
+  const veel=L.length>2;
+  G.innerHTML=`<summary>${L.length===1?'1 training niet afgevinkt':L.length+' trainingen niet afgevinkt'}</summary>${veel?'<p class="note" style="padding-bottom:10px">Haal niet alles in. De app stelt daarom alleen voor de lange en zware trainingen een andere dag voor. Was je ziek? Begin dan rustig.</p>':''}`+L.map(({x,d})=>{const v=anders(x,nowI,veel),dg=v&&(v.i===nowI?'vandaag':DN[v.i].toLowerCase());
+    return`<div class="gm"><p><b>${x.name}</b>, ${DN[d.i].toLowerCase()}, ${dur(tot(x))}</p><p>${v?`Advies: doe hem ${dg} om ${hm(v.at)}${v.weg?`, in plaats van je ${v.weg.name.toLowerCase()} van ${dur(tot(v.weg))}`:''}. Dat past rond je diensten en andere trainingen.`:zwaarX(x)?'Advies: sla hem over. Er is deze week geen dag meer waarop hij goed past.':'Advies: sla hem over. Eén rustige training missen kan geen kwaad.'}</p><div class="act">${v?`<button class="go" id="gv-${x.id}" data-in="${x.id}" data-i="${v.i}" data-at="${v.at}" data-weg="${v.weg?.id||''}">Naar ${dg} ${hm(v.at)}</button>`:''}<button id="gk-${x.id}" data-k="${x.id}">Toch gedaan</button><button id="gs-${x.id}" data-s="${x.id}"${v?'':' class="go"'}>Overslaan</button></div></div>`}).join('');
+}
+// Gepland naast gedaan, voor hooguit de laatste 8 weken waarin je iets hebt afgevinkt.
+function gedaan(){
+  const nu=mon(new Date()),hier=cur,R=[],ks=Object.keys(S.weeks).filter(k=>parse(k)<=nu&&Object.entries(S.weeks[k].dn).some(([id,v])=>v&&mine(id))).sort().slice(-8);
+  try{for(const k of ks){cur=parse(k);const w=week(cur),a=plan().D.flatMap(d=>d.items),kl=a.filter(x=>w.dn[x.id]),g=kl.map(x=>w.log?.[x.id]?.g).filter(Boolean);
+    R.unshift({d:cur,n:a.length,k:kl.length,pl:a.reduce((s,x)=>s+tot(x),0),ged:kl.reduce((s,x)=>s+(w.log?.[x.id]?.m||tot(x)),0),g:g.length?g.reduce((s,v)=>s+v,0)/g.length:0,gn:g.length})}}finally{cur=hier}
+  const z=R.find(r=>r.gn>2&&r.g>=4&&add(nu,-7)<=r.d);
+  $('gedaan').innerHTML='<h2>Gepland en gedaan</h2>'+(R.length?(z?'<p class="warn" style="margin-top:10px">Je trainingen voelden de laatste tijd zwaar. Doe het een paar dagen rustiger aan en slaap extra.</p>':'')+'<div style="margin-top:10px">'+R.map(r=>`<div class="gd"><p><span>${nf(r.d)} – ${nf(add(r.d,6))}${+r.d===+nu?', deze week':''}</span><b>${dur(r.ged)} van ${dur(r.pl)}</b></p><i><b style="width:${Math.min(100,r.pl?r.ged/r.pl*100:0)}%"></b></i><span class="note">${r.k} van ${r.n} trainingen gedaan${r.g?`. Gemiddeld gevoel: ${GEV[Math.round(r.g)].toLowerCase()}`:''}</span></div>`).join('')+'</div>':'<p class="note" style="margin-top:8px">Vink een training af met Klaar. Dan zie je hier per week hoeveel je hebt gedaan.</p>');
+}
 function head(nowI){
-  const v=document.body.dataset.view,{p,D}=last,w=week(cur),all=D.flatMap(d=>d.items),e=add(cur,6),wk=p.left>0?`<b>Nog ${p.left} ${p.left===1?'week':'weken'}</b>`:`<b>${p.n}</b>`,sm=a=>a.reduce((s,x)=>s+tot(x),0);
+  const v=document.body.dataset.view,{p,D}=last,w=week(cur),all=D.flatMap(d=>d.items).filter(x=>!x.sk),e=add(cur,6),wk=p.left>0?`<b>Nog ${p.left} ${p.left===1?'week':'weken'}</b>`:`<b>${p.n}</b>`,sm=a=>a.reduce((s,x)=>s+tot(x),0);
   $('ttl').textContent=v==='ros'?(t=>t[0].toUpperCase()+t.slice(1))(mnd.toLocaleDateString('nl-NL',{month:'long',year:'numeric'})):v==='plan'?'Seizoen':v==='prof'?'Profiel':v==='nu'?`${DN[sel]} ${nf(add(cur,sel))}`:cur.getMonth()===e.getMonth()?`${cur.getDate()} – ${nf(e)}`:`${nf(cur)} – ${nf(e)}`;
-  const todo=all.filter(x=>!w.dn[x.id]),it=D[sel].items;
+  const todo=all.filter(x=>!w.dn[x.id]),it=D[sel].items.filter(x=>!x.sk);
   $('sub').innerHTML=v==='week'?`${!all.length?'Geen training':todo.length?`${all.length-todo.length} van ${all.length} klaar, nog ${dur(sm(todo))}`:'Alles klaar deze week'}. ${wk}`:v==='nu'?`${it.length?dur(sm(it))+' training':'Geen training'}. ${wk}`:'';
   $('today').hidden=v==='ros'||nowI>=0&&(v!=='nu'||sel===nowI);$('today').textContent=v==='nu'?'Naar vandaag':'Naar deze week';
   $('prev').setAttribute('aria-label',v==='ros'?'Vorige maand':v==='nu'?'Vorige dag':'Vorige week');$('next').setAttribute('aria-label',v==='ros'?'Volgende maand':v==='nu'?'Volgende dag':'Volgende week');
@@ -561,6 +601,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   else if(d.r!=null){own().r[d.r]=t.value;replan([iso(cur),iso(add(cur,7))])}
   else if(d.t!=null){own().t[d.t]=t.checked;replan([iso(cur)])}
   else if(d.mv){if(t.value!=='')place(d.mv,+t.value);return}
+  else if(d.lm||d.lg){const w=own(),id=d.lm||d.lg,l={...w.log?.[id]},v=t.value===''?null:Math.round(+t.value);if(d.lg){if(v)l.g=v;else delete l.g}else if(v===null)delete l.m;else l.m=Math.min(900,Math.max(1,v));w.log={...w.log,[id]:l};if(!l.m&&!l.g)delete w.log[id];save();draw();return}
   else if(t.id==='bron'){S.bron=t.value;open=mvo=null;toast('');save();draw();return}
   else if(d.tm){if(t.value)S.times[d.tm][d.j]=t.value;else t.value=S.times[d.tm][d.j]}
   else if(t.id==='race'||t.id==='dist'){if(t.value)S[t.id]=t.value;else t.value=S[t.id]}
@@ -585,10 +626,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   if(D.day){const nw=document.body.dataset.view!=='nu';sel=+D.day;open=mvo=null;if(nw)view('nu');draw();if(nw)scrollTo(0,0);stap(nw)}
   if(D.b){if(skip){skip=false;return}if(open===D.b)return dicht();const eerst=!open;open=D.b;mvo=null;draw();stap(eerst)}
   if(D.x)dicht();
-  if(D.k){const n=own().dn;if(n[D.k])delete n[D.k];else{n[D.k]=true;pin(own())}save();draw()}
+  if(D.k){const n=own().dn;if(n[D.k])delete n[D.k];else{n[D.k]=true;if(own().sk)delete own().sk[D.k];pin(own())}save();draw()}
+  if(D.s){const w=own();if(w.sk?.[D.s])delete w.sk[D.s];else{pin(w);w.sk={...w.sk,[D.s]:true}}save();draw()}
+  if(D.in)place(D.in,+D.i,+D.at,D.weg);
   if(D.o){mvo=mvo===D.o?null:D.o;draw()}
   if(D.go){const t=$(D.q+'t-'+D.go).value,i=+$(D.q+'d-'+D.go).value;if(!t){$(D.q+'t-'+D.go).focus();return}place(D.go,i,m(t));if(document.body.dataset.view==='nu'){sel=i;draw()}else{mvo=null;draw()}}
-  if(b.id==='undo'&&undo){const u=undo,w=S.weeks[u.k];w.mv=u.mv;if(u.pos)w.pos=u.pos;else delete w.pos;toast('');save();draw()}
+  if(b.id==='undo'&&undo){const u=undo,w=S.weeks[u.k];w.mv=u.mv;if(u.sk)w.sk=u.sk;else delete w.sk;if(u.pos)w.pos=u.pos;else delete w.pos;toast('');save();draw()}
   if(D.c){const x=last.D.flatMap(d=>d.items).find(y=>y.id===D.c);try{await navigator.clipboard.writeText(icu(x,last.p));$('msg').textContent=x.name+' gekopieerd. Plak hem in Intervals.icu bij een nieuwe '+(x.sp==='fi'?'fietstraining':'looptraining')+'.';b.textContent='Gekopieerd'}catch{$('msg').textContent='Kopiëren lukt niet in deze weergave.';b.textContent='Kopiëren lukt hier niet'}}});
 // Uitleg sluiten: dat is ook een stap terug in de geschiedenis.
 const dicht=()=>{const id=open;open=mvo=null;draw();$('b-'+id)?.focus({preventScroll:true});if(history.state?.open){stil=true;history.back()}};
@@ -655,7 +698,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&dr?.on){dStop();skip=true;dr
 $('grid').addEventListener('touchmove',e=>{if(dr?.on)e.preventDefault()},{passive:false});
 $('grid').addEventListener('contextmenu',e=>{if(e.target.closest('.b')&&dr?.touch)e.preventDefault()});
 $('reset').onclick=()=>{const w=own();w.mv=Object.fromEntries(Object.entries(w.mv).filter(([id])=>!mine(id)));loose(w);toast('');save();draw();$('msg').textContent='De planner heeft de week opnieuw ingedeeld. Wat klaar is, bleef staan.'};
-$('copy').onclick=async()=>{const s=`Week ${nf(cur)} – ${nf(add(cur,6))}\n`+last.D.map(d=>`${DN[d.i]} (${d.k==='vrij'?'vrij':T0[d.k][0].toLowerCase()}): `+(d.items.map(x=>`${hm(x.at)} ${x.name}, ${dur(x.dur)}${x.brick?` en direct ${x.brick} min lopen`:''}`).join(' + ')||d.note||'geen training')).join('\n');
+$('copy').onclick=async()=>{const s=`Week ${nf(cur)} – ${nf(add(cur,6))}\n`+last.D.map(d=>`${DN[d.i]} (${d.k==='vrij'?'vrij':T0[d.k][0].toLowerCase()}): `+(d.items.filter(x=>!x.sk).map(x=>`${hm(x.at)} ${x.name}, ${dur(x.dur)}${x.brick?` en direct ${x.brick} min lopen`:''}`).join(' + ')||d.note||'geen training')).join('\n');
   try{await navigator.clipboard.writeText(s);$('msg').textContent='Week gekopieerd.'}catch{$('msg').textContent='Kopiëren lukt niet in deze weergave.'}};
 // Back-up: controleert elk gegeven en geeft een schone kopie terug, of null als er iets niet klopt.
 const isId=x=>/^([brsk][1-4]|p[1-9]\d?)$/.test(x);
@@ -679,7 +722,8 @@ function checkData(o){
     if(![undefined,'herstel','gewoon'].includes(w.h))return null;
     const heel=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
     if(w.pos!==undefined&&(!isObj(w.pos)||!Object.entries(w.pos).every(([x,q])=>id(x)&&Array.isArray(q)&&[2,4].includes(q.length)&&heel(q[0],0,6)&&heel(q[1],0,1435)&&(q.length===2||heel(q[2],5,1440)&&heel(q[3],0,120)))))return null;
-    c.weeks[k]={r:[...w.r],t:[...w.t],mv:{...w.mv},dn:{...w.dn},...(w.h&&{h:w.h}),...(w.pos&&{pos:Object.fromEntries(Object.entries(w.pos).map(([x,q])=>[x,[...q]]))})}}
+    if(w.sk!==undefined&&(!isObj(w.sk)||!Object.entries(w.sk).every(([x,d])=>id(x)&&typeof d==='boolean'))||w.log!==undefined&&(!isObj(w.log)||!Object.entries(w.log).every(([x,l])=>id(x)&&isObj(l)&&(l.m===undefined||heel(l.m,1,900))&&(l.g===undefined||heel(l.g,1,5)))))return null;
+    c.weeks[k]={r:[...w.r],t:[...w.t],mv:{...w.mv},dn:{...w.dn},...(w.h&&{h:w.h}),...(w.pos&&{pos:Object.fromEntries(Object.entries(w.pos).map(([x,q])=>[x,[...q]]))}),...(w.sk&&{sk:{...w.sk}}),...(w.log&&{log:Object.fromEntries(Object.entries(w.log).map(([x,l])=>[x,{...(l.m&&{m:l.m}),...(l.g&&{g:l.g})}]))})}}
   if(o.plan!=null){c.plan=checkPlan(o.plan);if(!c.plan)return null}else c.plan=null;
   if(![undefined,'app','eigen'].includes(o.bron))return null;c.bron=c.plan&&o.bron==='eigen'?'eigen':'app';
   return c;
@@ -707,12 +751,12 @@ function neemSchema(pl){
     if(oud){const na={},vrij=new Set((nw?.t||[]).keys());
       for(const streng of[1,0])oud.t.forEach((a,i)=>{if(na[i]!=null)return;const j=[...vrij].find(j=>{const b=nw.t[j];return b.sp===a.sp&&b.k===a.k&&(!streng||b.d===a.d)});if(j!=null){na[i]=j;vrij.delete(j)}});
       const gelijk=oud.t.length===nw?.t.length&&oud.t.every((a,i)=>na[i]===i&&['d','m','b'].every(k=>JSON.stringify(a[k])===JSON.stringify(nw.t[i][k])));
-      if(!gelijk)for(const f of['mv','dn','pos']){if(!w[f])continue;const o={};for(const[id,v]of Object.entries(w[f])){if(id[0]!=='p'){o[id]=v;continue}const j=na[id.slice(1)-1];if(j==null)continue;
-        if(f!=='pos')o['p'+(j+1)]=v;else if(w.dn[id])o['p'+(j+1)]=v}w[f]=o}}
+      if(!gelijk)for(const f of['pos','mv','log','dn','sk']){if(!w[f])continue;const o={};for(const[id,v]of Object.entries(w[f])){if(id[0]!=='p'){o[id]=v;continue}const j=na[id.slice(1)-1];if(j==null)continue;
+        if(f!=='pos')o['p'+(j+1)]=v;else if(w.dn[id]||w.sk?.[id])o['p'+(j+1)]=v}w[f]=o}}
     if(!nw)continue;
     for(const[id,[sp,...ks]]of Object.entries(NAAR)){if(!w.dn[id]||!w.pos?.[id])continue;
       const i=ks.map(q=>nw.t.findIndex((x,j)=>x.sp===sp&&x.k===q&&!w.dn['p'+(j+1)])).find(i=>i>=0);if(i==null)continue;
-      if(S.plan&&oud)continue;w.dn['p'+(i+1)]=true;w.pos['p'+(i+1)]=[...w.pos[id]];mee++}}
+      if(S.plan&&oud)continue;w.dn['p'+(i+1)]=true;w.pos['p'+(i+1)]=[...w.pos[id]];if(w.log?.[id])w.log['p'+(i+1)]={...w.log[id]};mee++}}
   S.plan=pl;S.bron='eigen';return mee;
 }
 // PDF lezen: haalt de regels tekst uit een PDF, op de telefoon zelf. Er gaat niets naar internet.

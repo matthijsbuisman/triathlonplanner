@@ -601,7 +601,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   else if(d.r!=null){own().r[d.r]=t.value;replan([iso(cur),iso(add(cur,7))])}
   else if(d.t!=null){own().t[d.t]=t.checked;replan([iso(cur)])}
   else if(d.mv){if(t.value!=='')place(d.mv,+t.value);return}
-  else if(d.lm||d.lg){const w=own(),id=d.lm||d.lg,l={...w.log?.[id]},v=t.value===''?null:Math.round(+t.value);if(d.lg){if(v)l.g=v;else delete l.g}else if(v===null)delete l.m;else l.m=Math.min(900,Math.max(1,v));w.log={...w.log,[id]:l};if(!l.m&&!l.g)delete w.log[id];save();draw();return}
+  else if(d.lm||d.lg){const w=own(),id=d.lm||d.lg,l={...w.log?.[id]},v=t.value===''?null:Math.round(+t.value);if(d.lg){if(v)l.g=v;else delete l.g}else if(v===null)delete l.m;else l.m=Math.min(900,Math.max(1,v));w.log={...w.log,[id]:l};if(!l.m&&!l.g)delete w.log[id];if(d.lm)t.value=l.m||"";save();return} // Niet opnieuw tekenen: dan verdwijnt de keuzelijst onder je vinger.
   else if(t.id==='bron'){S.bron=t.value;open=mvo=null;toast('');save();draw();return}
   else if(d.tm){if(t.value)S.times[d.tm][d.j]=t.value;else t.value=S.times[d.tm][d.j]}
   else if(t.id==='race'||t.id==='dist'){if(t.value)S[t.id]=t.value;else t.value=S[t.id]}

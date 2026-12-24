@@ -39,18 +39,23 @@ body:not([data-view=plan]) .v-plan,body:not([data-view=week]) .v-week,body:not([
 </style>
 <header><div class="w"><div class="top"><button id="prev" class="v-ag" aria-label="Vorige">←</button><h1 id="ttl" aria-live="polite"></h1><button id="next" class="v-ag" aria-label="Volgende">→</button></div>
 <p id="sub"></p><button id="today" class="v-ag"></button>
-<div class="tabs" role="group" aria-label="Weergave"><button data-v="nu">Dag</button><button data-v="week">Week</button><button data-v="plan">Seizoen</button><button data-v="prof">Profiel</button></div>
+<div class="tabs" role="group" aria-label="Weergave"><button data-v="nu">Dag</button><button data-v="week">Week</button><button data-v="plan">Seizoen</button><button data-v="ros">Werk</button><button data-v="prof">Profiel</button></div>
 </div></header>
 <style>
-main.w{padding-top:16px;padding-bottom:48px}
+main.w{overflow-x:clip;padding-top:16px;padding-bottom:48px}
 #toast{position:sticky;top:8px;z-index:30}#toast>div{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--moss);color:#fff;border-radius:12px;padding:6px 6px 6px 14px;margin-bottom:14px}#undo{background:transparent;border:0;color:#fff;text-decoration:underline;white-space:nowrap}
+#hint{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 16px}
+/* Vegen naar een andere dag, week of maand */
+.v-nu,.v-week,#mwrap{position:relative}.oud{position:absolute;top:0;width:100%;pointer-events:none}body.veeg{user-select:none;-webkit-user-select:none}
 /* Rooster invullen */
 .d-vroeg{--b:light-dark(#f6dfa6,#5b4819)}.d-dag{--b:light-dark(#cfdde8,#2c4054)}.d-tussen{--b:light-dark(#e6c3b1,#5d3a2a)}.d-laat{--b:light-dark(#d8cbe2,#463655)}.d-nacht{--b:light-dark(#4a4436,#0c0a07);--i:#fff}.d-vrij{--b:var(--card)}
 #kwast{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px 0;background:var(--bg)}
 #kwast button,#mnd button{background:var(--b);color:var(--i,var(--ink))}#kwast button{padding:4px;font-weight:400}#kwast [aria-pressed=true]{outline:3px solid var(--moss);outline-offset:1px;font-weight:600}
 #mnd,#mndk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:640px}#mndk{margin:8px 0 4px;text-align:center;font-size:13px;color:var(--soft)}#kwast{max-width:640px}
 #mnd button{min-height:58px;padding:4px 0;border-color:var(--line);font-size:12px;font-weight:400;line-height:1.25;overflow:hidden}#mnd b{display:block;font-size:17px;font-weight:600}#mnd .nu{border:2px solid var(--mossx)}
+.blok{max-width:640px;margin-top:30px;padding-top:22px;border-top:1px solid var(--line)}.blok h2{margin-bottom:6px}#reis{max-width:230px;margin-top:16px}#rtot{margin-top:2px}
 #rlet{max-width:640px}#rlet h3{margin-top:20px}#rlet button{display:block;width:100%;text-align:left;margin-top:8px;font-weight:400}#rmsg.err{color:var(--bad);font-weight:600}
+#sdlg{width:min(460px,calc(100% - 24px));padding:20px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px}#sdlg::backdrop{background:#0009}#sdlg .act{margin-bottom:0}#sdl{max-height:38vh;overflow:auto;margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:4px 12px;background:var(--card)}#sdl ul{list-style:none;margin:0;padding:0}#sdl li{padding:6px 0;border-top:1px solid var(--line);font-size:15px}#sdl li:first-child{border:0}#sdl h3{font-size:16px;margin:12px 0 4px}
 #rdlg{width:min(420px,calc(100% - 32px));padding:20px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px}#rdlg::backdrop{background:#0009}#rdl{max-height:40vh;overflow:auto;margin:12px 0;padding:0;list-style:none}#rdl li{padding:6px 0;border-top:1px solid var(--line)}
 /* Weekagenda */
 .cal{background:var(--card);border-radius:16px;padding:10px 8px 14px 0}
@@ -99,18 +104,19 @@ body.dragging #sheet{visibility:hidden}
 .wk[aria-current]{border:2px solid var(--mossx)}.wk span:nth-child(2){text-align:right;font-weight:600}
 .wk small{grid-column:1/-1;font-size:14px;color:var(--soft)}.wk i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--fi)}.wk.rust i{background:var(--edge)}
 </style>
-<main class="w"><div id="let" role="status"></div><div id="toast" class="v-ag" role="status"></div>
+<main class="w"><div id="let" role="status"></div><div id="toast" class="v-ag" role="status"></div><p id="hint" role="status" hidden></p>
 <section class="v-nu" aria-label="Dagagenda"><div id="ds" class="wd"></div><div id="dset" class="set"></div><div id="nu"></div><p id="mor"></p></section>
 <section class="v-week" aria-label="Weekagenda"><div class="cal"><div id="wh" class="wd"></div><div class="hr" id="hr"><div id="grid"></div></div></div>
-<div id="tot"></div><p class="note">Tik op een training voor de uitleg. Verplaatsen? Houd hem even vast en sleep hem. Met een muis kun je meteen slepen.</p>
+<div id="tot"></div><p class="note">Tik op een training voor de uitleg. Verplaatsen? Houd hem even vast en sleep hem. Met een muis kun je meteen slepen. Veeg naar links of rechts voor een andere week.</p>
 <p id="phase" style="margin-top:10px"></p><div id="left"></div>
 <details id="ros"><summary><span id="kindh">Diensten en soort week</span></summary><label id="kindl">Soort week<select id="kind"><option value="">Automatisch</option><option value="herstel">Herstelweek</option><option value="gewoon">Gewone week</option></select></label><div id="days"></div></details>
 <div class="act"><button data-v="ros">Rooster invullen</button><button id="copy">Kopieer week als tekst</button><button id="reset">Wis verplaatsingen</button></div>
 <div id="sheet"></div></section>
 <p id="msg" role="status" class="note v-ag"></p>
-<section class="v-ros" aria-label="Rooster invullen"><p class="note">Kies een dienst en tik daarna op de dagen. Alles wordt meteen bewaard.</p>
-<div id="kwast" role="group" aria-label="Dienst kiezen"></div><div id="mndk" aria-hidden="true"></div><div id="mnd"></div>
-<div class="act"><button data-v="week" class="go">Klaar, naar Week</button><button id="rload">Rooster inladen uit bestand</button></div><p id="rmsg" role="status"></p><div id="rlet"></div>
+<section class="v-ros" aria-label="Rooster invullen"><p class="note">Kies een dienst en tik daarna op de dagen. Alles wordt meteen bewaard.</p><p id="rtot" class="note"></p>
+<div id="kwast" role="group" aria-label="Dienst kiezen"></div><div id="mwrap"><div id="mndk" aria-hidden="true"></div><div id="mnd"></div></div><div id="rlet"></div>
+<div class="blok"><h2>Rooster uit een bestand</h2><p class="note">Alleen de dagen uit het bestand veranderen. Je ziet eerst welke dat zijn.<br><b>Geschikt:</b> een roosterbestand van de planner (.json).</p><div class="act"><button id="rload">Rooster inladen</button></div><p id="rmsg" role="status"></p></div>
+<div class="blok"><h2>Tijden van je diensten</h2><p class="note">De planner houdt deze tijden en je reistijd vrij.</p><div id="times"></div><label id="reis">Reistijd enkele reis, min<input type="number" id="commute" min="0" max="150" step="5"></label></div>
 <dialog id="rdlg" aria-labelledby="rdh"><h2 id="rdh">Diensten aanpassen?</h2><p id="rdt" style="margin-top:8px"></p><ul id="rdl" tabindex="0"></ul><p class="note">Je schema, je vinkjes en wat je zelf hebt verplaatst, blijven bewaard.</p>
 <div class="act"><button id="rno">Annuleren</button><button id="rja" class="go">Ja, aanpassen</button></div></dialog></section>
 <section class="v-plan"><h2>Naar je wedstrijd</h2><p id="pt" style="margin-top:8px;max-width:68ch"></p><button id="pgo" data-v="prof" style="margin-top:14px">Naar Profiel</button><div id="rows"></div>
@@ -138,13 +144,14 @@ body.dragging #sheet{visibility:hidden}
 <label>Zwemtempo wedstrijd per 100 m<input id="css" placeholder="2:00"></label>
 <label><span id="hoursl">Training, uur per week</span><input type="number" id="hours" min="3" max="20" step="0.5"></label>
 <label>Vaste rustdag<select id="rest"><option value="-1">Geen</option><option value="0">Maandag</option><option value="1">Dinsdag</option><option value="2">Woensdag</option><option value="3">Donderdag</option><option value="4">Vrijdag</option><option value="5">Zaterdag</option><option value="6">Zondag</option></select></label>
-<label>Reistijd enkele reis, min<input type="number" id="commute" min="0" max="150" step="5"></label>
-</div><p id="bad" role="alert"></p><h3>Tijden van je diensten</h3><div id="times"></div></section>
-<section id="roos" style="margin-top:34px"><h2>Jouw rooster</h2><p class="note" style="max-width:68ch;margin:8px 0 0">Vul je diensten per maand in, of laad een roosterbestand in.</p><div class="act"><button data-v="ros">Rooster invullen</button></div></section>
+</div><p id="bad" role="alert"></p></section>
 <section id="schema" style="margin-top:34px"><h2>Jouw schema</h2>
 <p class="note" style="max-width:68ch;margin:8px 0 12px">Laat de app trainingen maken, of volg een schema dat je zelf inlaadt. Je rooster blijft hetzelfde als je wisselt.</p>
 <label style="max-width:420px">Welk schema volg je?<select id="bron"><option value="app">App maakt schema</option><option value="eigen">Mijn schema</option></select></label>
-<div class="act"><button id="pload">Schema inladen</button></div><p id="pmsg" role="status"></p></section>
+<div class="act"><button id="pload">Schema inladen</button></div><p id="pmsg" role="status"></p>
+<div class="note" style="max-width:68ch"><p><b>Deze bestanden kun je inladen:</b></p><ul style="margin:6px 0;padding-left:20px"><li><b>PDF</b> met gewone tekst. Boven elke week staat een kop, zoals “Week 5, 7-12 t/m 13-12”. Daaronder staat per dag een regel, zoals “Di Fiets 60 min rustig”.</li><li><b>JSON</b>, een schemabestand van deze planner.</li></ul><p>Een foto, een scan of een PDF met een wachtwoord werkt niet. Je ziet eerst wat de app herkent. De PDF blijft op je telefoon.</p></div>
+<dialog id="sdlg" aria-labelledby="sdh"><h2 id="sdh">Dit schema gebruiken?</h2><p id="sdt" style="margin-top:8px"></p><div id="sdl" tabindex="0"></div><p class="note">Je rooster blijft gelijk. Afgevinkte trainingen gaan mee als ze ook in dit schema staan.</p>
+<div class="act"><button id="sno">Annuleren</button><button id="sja" class="go">Ja, gebruiken</button></div></dialog></section>
 <section id="opbouw" style="margin-top:34px"><h2>Jouw opbouw</h2>
 <p class="note" style="max-width:68ch">Vul in wat je nu echt doet en wat je kunt volhouden. Bij Seizoen zie je dan een rustige opbouw tot je wedstrijd. Laat je de uren leeg, dan houdt de planner een vast aantal uren aan.</p>
 <div class="g" style="margin-bottom:10px">
@@ -165,7 +172,7 @@ body.dragging #sheet{visibility:hidden}
 <table id="zt"><thead><tr><th scope="col">Zone</th><th scope="col">Hartslag</th><th scope="col">Fiets, watt</th><th scope="col">Loop, per km</th></tr></thead><tbody id="ztb"></tbody></table>
 <p id="zn" class="note"></p></section>
 <section id="uitleg"><h2>Zo deelt de planner in</h2>
-<ul><li>Lange en zware trainingen krijgen eerst een plek, op dagen met de meeste ruimte.</li><li>Na een nachtdienst, een korte nacht of als je “Moe” aanvinkt, komen er alleen rustige trainingen.</li><li>Vul je bij Profiel je opbouw in, dan groeien je uren en lange trainingen langzaam: uren hooguit 8% per opbouwweek.</li><li>In de opbouw worden je tempoblokken langzaam langer. Na een lange rit volgt een kort loopje, als daar tijd voor is.</li><li>Ongeveer elke acht weken krijg je een test voor fietsen, zwemmen en lopen. Vul de uitslag daarna zelf in bij Profiel.</li><li>Zware dagen worden zo veel mogelijk uit elkaar gezet.</li><li>Elke vierde week is lichter. Bij Week kun je dat per week zelf aanpassen. Richting de wedstrijd neemt de omvang af.</li><li>Wat niet past, wordt niet in je week gepropt maar apart getoond.</li><li>Je rooster vul je per maand in bij Rooster invullen. Je vindt die knop bij Week en Profiel.</li><li>Volg je een eigen schema, dan staan je trainingen op de dagen uit dat schema. De app kiest een begintijd rond je dienst en waarschuwt als het niet past. Je versleept zo’n training zelf.</li><li>Verplaats je zelf een training, dan blijft de rest van die week staan. Verander je daarna een dienst, dan deelt de planner de andere trainingen opnieuw in. Wat je hebt afgevinkt, blijft staan.</li></ul>
+<ul><li>Lange en zware trainingen krijgen eerst een plek, op dagen met de meeste ruimte.</li><li>Na een nachtdienst, een korte nacht of als je “Moe” aanvinkt, komen er alleen rustige trainingen.</li><li>Vul je bij Profiel je opbouw in, dan groeien je uren en lange trainingen langzaam: uren hooguit 8% per opbouwweek.</li><li>In de opbouw worden je tempoblokken langzaam langer. Na een lange rit volgt een kort loopje, als daar tijd voor is.</li><li>Ongeveer elke acht weken krijg je een test voor fietsen, zwemmen en lopen. Vul de uitslag daarna zelf in bij Profiel.</li><li>Zware dagen worden zo veel mogelijk uit elkaar gezet.</li><li>Elke vierde week is lichter. Bij Week kun je dat per week zelf aanpassen. Richting de wedstrijd neemt de omvang af.</li><li>Wat niet past, wordt niet in je week gepropt maar apart getoond.</li><li>Je rooster, de tijden van je diensten en je reistijd vul je in bij Werk.</li><li>Volg je een eigen schema, dan staan je trainingen op de dagen uit dat schema. De app kiest een begintijd rond je dienst en waarschuwt als het niet past. Je versleept zo’n training zelf.</li><li>Verplaats je zelf een training, dan blijft de rest van die week staan. Verander je daarna een dienst, dan deelt de planner de andere trainingen opnieuw in. Wat je hebt afgevinkt, blijft staan.</li></ul>
 <p class="note">Testversie met algemene vuistregels, nog niet gecontroleerd door een triathlontrainer. Het is een planningshulp, geen persoonlijk trainings- of medisch advies. Het eerste rooster, de wedstrijddatum en het zwemtempo zijn voorbeelden. Watts volgen uit je FTP. Looptempo’s volgen uit je drempeltempo, of uit je recente loop als je dat leeg laat. Je invoer blijft alleen in deze browser bewaard.</p></section>
 <section id="backup"><h2>Back-up</h2>
 <p>Bewaar al je instellingen en weken in een bestand. Ook je hartslagwaardes staan erin. Het bestand is niet beveiligd, dus bewaar het op een plek die alleen van jou is.</p>
@@ -186,7 +193,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const m=t=>{const[a,b]=t.split(':').map(Number);return a*60+b},hm=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
 const dur=x=>x<60?x+' min':Math.floor(x/60)+' u'+(x%60?' '+String(x%60).padStart(2,'0'):'');
-const r5=x=>Math.round(x/5)*5,nf=d=>d.toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
+const r5=x=>Math.round(x/5)*5,NF=new Intl.DateTimeFormat('nl-NL',{day:'numeric',month:'short'}),nf=d=>NF.format(d);
 let S={race:'2027-08-21',goalt:'11:30',ftp:265,rkm:15,rt:'1:04:50',css:'2:00',dist:'hele',hours:9,rest:6,commute:45,thrp:null,lthr:null,hmax:null,hrest:null,hnow:null,hmaxw:null,lbike:null,lrun:null,start:null,bron:'app',plan:null,times:Object.fromEntries(Object.entries(T0).map(([k,v])=>[k,[v[1],v[2]]])),weeks:{}};
 let cur=mon(new Date());
 const fresh=()=>({r:Array(7).fill('vrij'),t:Array(7).fill(false),mv:{},dn:{}});
@@ -232,12 +239,13 @@ function season(){
   return{W,mk,from,peak:lv[0]/60};
 }
 const weekPlan=d=>{const s=season();return s&&(s.W.find(x=>+x.d===+d)||s.mk(phase(d),s.from))};
-// Eigen schema. Elke training: d dag, sp sport, k soort, m [van, tot] minuten, b loopje na de rit, n opmerking, o niet verplicht.
-const KN={zw:{techniek:'Zwemmen techniek',duur:'Zwemmen duur',test:'Zwemtest',los:'Loszwemmen'},fi:{lang:'Lange rit',rustig:'Rustige rit',herstel:'Herstelrit',tempo:'Fietstraining tempo',test:'Fietstest',los:'Losfietsen',race:'Fiets losmaken'},lo:{lang:'Lange duurloop',rustig:'Rustige loop',vlot:'Loop met vlotte blokken',race:'Loop losmaken'}};
-const TXT={zw:'400 meter en 200 meter zo snel als je kunt volhouden',fi:'20 minuten zo hard als je kunt volhouden'};
+// Eigen schema. Elke training: d dag, sp sport, k soort, m [van, tot] minuten, b loopje na de rit, n opmerking, o niet verplicht,
+// i blokken [aantal, van, tot] in seconden, q de tekst uit je PDF.
+const KN={zw:{techniek:'Zwemmen techniek',duur:'Zwemmen duur',test:'Zwemtest',los:'Loszwemmen'},fi:{lang:'Lange rit',rustig:'Rustige rit',herstel:'Herstelrit',tempo:'Fietstraining tempo',test:'Fietstest',los:'Losfietsen',race:'Fiets losmaken'},lo:{lang:'Lange duurloop',rustig:'Rustige loop',vlot:'Loop met vlotte blokken',race:'Loop losmaken',test:'Looptest'}};
+const TXT={zw:'400 meter en 200 meter zo snel als je kunt volhouden',fi:'20 minuten zo hard als je kunt volhouden',lo:'30 minuten zo hard als je kunt volhouden'};
 const eig=()=>S.bron==='eigen'&&!!S.plan,mine=id=>(id[0]==='p')===eig(),esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mid=([a,b])=>a===b?a:r5((a+b)/2);
-const eigen=d=>(S.plan.weken[iso(d)]?.t||[]).map((x,i)=>({id:'p'+(i+1),sp:x.sp,k:x.k,d:x.d,name:KN[x.sp][x.k],want:mid(x.m),m:x.m,brick:x.b||0,n:x.n,opt:x.o,...(x.k==='lang'&&{long:1}),...(['tempo','vlot','test'].includes(x.k)&&{hard:true}),...(x.k==='test'&&{test:1,txt:TXT[x.sp]})}));
+const eigen=d=>(S.plan.weken[iso(d)]?.t||[]).map((x,i)=>({id:'p'+(i+1),sp:x.sp,k:x.k,d:x.d,name:KN[x.sp][x.k],want:mid(x.m),m:x.m,brick:x.b||0,n:x.n,i:x.i,q:x.q,opt:x.o,...(x.k==='lang'&&{long:1}),...(['tempo','vlot','test'].includes(x.k)&&{hard:true}),...(x.k==='test'&&{test:1,txt:TXT[x.sp]})}));
 function sessions(p){
   if(eig())return eigen(cur);
   const z=weekPlan(cur),small=(z?z.base:S.hours)<7,H=z?z.H:S.hours*60*p.f;
@@ -263,15 +271,21 @@ function level(){
   const need=bt>0?bk/(bt/3600):Infinity;
   return{sw,bk,rn,st,rt,bt,tr:tr*60,W,v,need,thr,race:rt/rn,best:st+tr*60+rt+bk/v*3600};
 }
+// Verdeelt de tijd over de blokken: n keer 'on' met 'off' rust ertussen. Past het niet, dan wordt eerst de warming-up en dan de rust korter.
+function blokken(D,i,n,on,off,wu,cd){
+  if(i){n=i[0];const g=(i[1]+i[2])/2;on=g<60?g:Math.round(g/60)*60;off=on>=600?240:on>=240?180:on>=60?90:60}
+  if(n*(on+off)>D-wu-cd)wu=300;const k=D-wu-cd;
+  if(n*(on+off)>k){if(i)off=Math.floor((k/n-on)/10)*10;else{off=Math.min(off,120);on=Math.floor((k/n-off)/30)*30}}
+  return on>=10&&off>=20?{n,on,off,wu}:null}
 // De inhoud van een training uit je eigen schema.
 function eigenB(x){
   const D=x.dur*60,one=(...s)=>({r:1,s}),st=(n,l,t={})=>[n,l,t],F=S.ftp,pw=(a,b)=>({w:[Math.round(F*a),Math.round(F*b)]}),thr=level().thr,h=hrB(),z2={p:[thr*1.29,thr*1.14],h:h&&h[0]+'–'+(h[1]-1)},ez={p:[thr*1.35,thr*1.24]},her=pw(.56,.675);
-  const note=[x.m[0]!==x.m[1]&&`In je schema: ${x.m[0]} tot ${x.m[1]} minuten.`,x.k==='tempo'&&'De tempoblokken mogen 8 tot 15 minuten duren. Begin kort en bouw op.',x.opt&&'Deze training hoeft niet.',x.n&&esc(x.n)].filter(Boolean).join(' '),R=(...b)=>({b:b.filter(q=>q.s[0][0]>0),note});
+  const note=x.q?[x.k==='tempo'&&x.i&&x.i[2]-x.i[1]>=60&&`De blokken mogen ${x.i[1]/60} tot ${x.i[2]/60} minuten duren. Begin kort en bouw op.`,x.opt&&'Deze training hoeft niet.',`Uit je schema: “${esc(x.q)}”`].filter(Boolean).join(' '):[x.m[0]!==x.m[1]&&`In je schema: ${x.m[0]} tot ${x.m[1]} minuten.`,x.k==='tempo'&&'De tempoblokken mogen 8 tot 15 minuten duren. Begin kort en bouw op.',x.opt&&'Deze training hoeft niet.',x.n&&esc(x.n)].filter(Boolean).join(' '),R=(...b)=>({b:b.filter(q=>q.s[0][0]>0),note});
   if(x.sp==='zw'){const tech=x.k==='techniek',on=tech?180:480,off=tech?60:30,n=Math.floor((D-900)/(on+off));
     if(x.k==='los'||D<1800||n<1)return R(one(st(D,'Rustig zwemmen',x.k==='los'?{t:'Met enkele korte versnellingen'}:{})));
     return R(one(st(600,'Rustig inzwemmen')),{r:n,s:[st(on,tech?'Techniekoefening':'Rustig zwemmen'),st(off,'Rust')]},one(st(D-600-n*(on+off),'Rustig uitzwemmen')))}
-  if(x.k==='tempo'){const on=720,off=240,wu=900;return R(one(st(wu,'Warming-up',her)),{r:3,s:[st(on,'Tempo',pw(.76,.9)),st(off,'Rustig',her)]},one(st(D-wu-3*(on+off),'Cooling-down',her)))}
-  if(x.k==='vlot')return R(one(st(D-300-4*480,'Rustig lopen',z2)),{r:4,s:[st(300,'Vlot, maar beheerst'),st(180,'Rustig',ez)]},one(st(300,'Uitlopen',ez)));
+  if(x.k==='tempo'){const v=blokken(D,x.i,3,720,240,900,300);if(v)return R(one(st(v.wu,'Warming-up',her)),{r:v.n,s:[st(v.on,'Tempo',pw(.76,.9)),st(v.off,'Rustig',her)]},one(st(D-v.wu-v.n*(v.on+v.off),'Cooling-down',her)))}
+  if(x.k==='vlot'){const v=blokken(D,x.i,4,300,180,300,300);if(v)return R(one(st(D-300-v.n*(v.on+v.off),'Rustig lopen',z2)),{r:v.n,s:[st(v.on,'Vlot, maar beheerst'),st(v.off,'Rustig',ez)]},one(st(300,'Uitlopen',ez)))}
   if(x.k==='race')return x.sp==='fi'?R(one(st(D-3*300-300,'Rustig fietsen',her)),{r:3,s:[st(120,'Wedstrijdgevoel'),st(180,'Rustig',her)]},one(st(300,'Rustig uitfietsen',her))):R(one(st(D-3*120-180,'Rustig lopen',ez)),{r:3,s:[st(20,'Vlot'),st(100,'Rustig',ez)]},one(st(180,'Uitlopen',ez)));
   return R(one(st(D,x.sp==='fi'?'Rustig fietsen':'Rustig lopen',x.sp==='lo'?z2:x.k==='herstel'||x.k==='los'?her:pw(.56,.75))));
 }
@@ -428,6 +442,9 @@ function rooster(){
   $('kwast').innerHTML=[...Object.keys(T0),'vrij'].map(k=>`<button id="kw-${k}" data-kw="${k}" class="d-${k}" aria-pressed="${k===kwast}">${k==='vrij'?'Vrij':T0[k][0]}</button>`).join('');
   $('mndk').innerHTML=DN.map(x=>`<span>${x.slice(0,2)}</span>`).join('');
   $('mnd').innerHTML=Array.from({length:n},(_,i)=>{const d=add(mnd,i),k=dienst(d);return`<button id="rd-${iso(d)}" data-rd="${iso(d)}" class="d-${k}${iso(d)===nu?' nu':''}"${i?'':` style="grid-column:${(d.getDay()+6)%7+1}"`} aria-label="${DN[(d.getDay()+6)%7]} ${nf(d)}, ${k==='vrij'?'vrij':T0[k][0]}"><b>${i+1}</b>${KORT(k)}</button>`}).join('');
+  const tel={};for(let i=0;i<n;i++){const k=dienst(add(mnd,i));tel[k]=(tel[k]||0)+1}
+  const eind=Object.entries(S.weeks).flatMap(([k,w])=>w.r.map((d,i)=>d==='vrij'?'':iso(add(parse(k),i)))).sort().at(-1);
+  $('rtot').textContent=`Deze maand: ${[...Object.keys(T0),'vrij'].filter(k=>tel[k]).map(k=>tel[k]+' '+KORT(k).toLowerCase()).join(', ')}.`+(eind?` Je laatste ingevulde dienst is op ${nf(parse(eind))}.`:'');
   // Welke trainingen passen deze maand niet meer goed? Weken die al voorbij zijn, tellen niet mee.
   for(let d=mon(mnd);d<=add(mnd,n-1);d=add(d,7))if(d>=mon(new Date()))W.push(d);
   try{for(const d of W){cur=d;const P=plan(),w=week(d);for(const q of P.D)for(const x of q.items)if(x.warn&&!w.dn[x.id])let0.push([d,`${DN[q.i]} ${nf(add(d,q.i))}`,`${x.name}: ${x.warn.toLowerCase()}`]);
@@ -491,7 +508,7 @@ function overview(){
     $('hours').disabled=true;$('hoursl').textContent='Training: volgt uit je eigen schema';$('pgo').hidden=true;
     const now=mon(new Date()),W=Object.entries(S.plan.weken).map(([k,v])=>{const t=eigen(parse(k)).filter(x=>!x.opt),l=sp=>t.find(x=>x.sp===sp&&x.k==='lang');return{d:parse(k),n:v.n,H:t.reduce((s,x)=>s+x.want+x.brick,0),ride:l('fi'),run:l('lo'),test:t.filter(x=>x.test).map(x=>x.name)}}).sort((a,b)=>a.d-b.d),V=W.filter(x=>x.d>=now),top=Math.max(1,...W.map(x=>x.H)),race=+mon(parse(S.race));
     $('pt').textContent=V.length?`Dit is je eigen schema: ${S.plan.naam}. Tik op een week om hem te openen. De uren zijn alle trainingen van die week bij elkaar.`:'Je eigen schema is afgelopen.';
-    $('rows').innerHTML=V.map(x=>`<button class="wk${/herstel|afbouw|wedstrijdweek/i.test(x.n)?' rust':''}" id="w-${iso(x.d)}" data-w="${iso(x.d)}"${+x.d===+now?' aria-current="date"':''}><span>${nf(x.d)} – ${nf(add(x.d,6))}</span><span>${uur(x.H)}</span><small><b>${esc(x.n)}</b>${+x.d===+now?', deze week':''}. ${[+x.d===race&&'Wedstrijd op '+DN[(parse(S.race).getDay()+6)%7].toLowerCase(),[x.ride&&'Lange rit '+dur(x.ride.want),x.run&&(x.ride?'lange loop ':'Lange loop ')+dur(x.run.want)].filter(Boolean).join(', '),x.test.map((n,i)=>i?n.toLowerCase():n).join(" en ")].filter(Boolean).join('. ')}</small><i style="width:${x.H/top*100}%"></i></button>`).join('');
+    $('rows').innerHTML=V.map(x=>`<button class="wk${/herstel|afbouw|taper|wedstrijd/i.test(x.n)?' rust':''}" id="w-${iso(x.d)}" data-w="${iso(x.d)}"${+x.d===+now?' aria-current="date"':''}><span>${nf(x.d)} – ${nf(add(x.d,6))}</span><span>${uur(x.H)}</span><small><b>${esc(x.n)}</b>${+x.d===+now?', deze week':''}. ${[+x.d===race&&'Wedstrijd op '+DN[(parse(S.race).getDay()+6)%7].toLowerCase(),[x.ride&&'Lange rit '+dur(x.ride.want),x.run&&(x.ride?'lange loop ':'Lange loop ')+dur(x.run.want)].filter(Boolean).join(', '),x.test.map((n,i)=>i?n.toLowerCase():n).join(" en ")].filter(Boolean).join('. ')}</small><i style="width:${x.H/top*100}%"></i></button>`).join('');
     return}
   const s=season();$('hours').disabled=!!s;$('hoursl').textContent=s?'Training: volgt nu uit Jouw opbouw':'Training, uur per week';$('pgo').hidden=!!s;
   if(!s){$('rows').innerHTML='';$('pt').textContent=S.hnow&&S.hmaxw?'Je wedstrijd is al geweest. Kies bij Profiel een nieuwe wedstrijddatum.':'Vul bij Profiel onder Jouw opbouw in hoeveel uur je nu traint en hoeveel uur je maximaal kunt. Dan zie je hier je opbouw per week.';return}
@@ -510,6 +527,24 @@ function zones(){
   $('zn').textContent=(S.lthr?'Hartslag berekend uit je drempelhartslag bij het lopen. Op de fiets ligt je hartslag vaak iets lager.':hr?'Hartslag geschat uit je maximale hartslag en je hartslag in rust. Met je drempelhartslag wordt dit nauwkeuriger.':'Vul je drempelhartslag in, of je maximale hartslag én je hartslag in rust, om hartslagzones te zien.')
     +(S.thrp?' Looptempo berekend uit je drempeltempo.':` Looptempo geschat uit je recente loop: drempel rond ${mmss(thr)} per km.`);
 }
+// De terugknop van je telefoon. Elke weergave komt in de geschiedenis, zodat terug naar de vorige gaat.
+// De onderste stap ("basis") vangt de terugknop op, zodat je niet meteen uit de app valt.
+const waar=()=>({v:document.body.dataset.view,cur:iso(cur),sel,mnd:iso(mnd),open,y:scrollY}),hist=(f,s)=>{try{history[f](s,'')}catch{}};
+const stap=nieuw=>hist(nieuw||history.state?.basis?'pushState':'replaceState',waar());
+const zegt=t=>{$('hint').textContent=t;$('hint').hidden=false;clearTimeout(zegt.t);zegt.t=setTimeout(()=>$('hint').hidden=true,3000)};
+try{history.scrollRestoration='manual'}catch{}
+hist('replaceState',{basis:1});
+document.addEventListener('click',()=>{$('hint').hidden=true;hist(history.state?.basis?'pushState':'replaceState',waar())},true);
+let stil=false;
+addEventListener('popstate',e=>{
+  if(stil){stil=false;stap();return}
+  const s=e.state,dl=document.querySelector('dialog[open]');
+  if(dl){dl.close();stap(1);return}
+  if(s?.basis){if(open||mvo){open=mvo=null;draw()}zegt('Nog een keer terug sluit de app.');return}
+  if(!s?.v)return;
+  // Staat hier precies wat je al ziet? Dan nog een stap terug.
+  const nu=waar();if(['v','cur','open'].every(k=>s[k]===nu[k])&&(s.v!=='nu'||s.sel===sel)&&(s.v!=='ros'||s.mnd===nu.mnd)){history.back();return}
+  veegStop();if(s.v!==nu.v||s.cur!==nu.cur)toast('');cur=parse(s.cur);sel=s.sel;mnd=parse(s.mnd);open=s.open;mvo=null;$('msg').textContent='';view(s.v);draw();scrollTo(0,s.y||0)});
 const view=v=>{document.body.dataset.view=v;document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))};
 function fields(){
   for(const k of['race','dist','hours','rest','commute','goalt','ftp','rkm','rt','css',...OPT])$(k).value=S[k]??'';
@@ -542,21 +577,60 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   save();draw()});
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   const D=b.dataset;
-  if(D.w){cur=parse(D.w);open=mvo=null;toast('');view('week');draw();scrollTo(0,0)}
+  if(D.w){cur=parse(D.w);open=mvo=null;toast('');view('week');draw();scrollTo(0,0);stap(1)}
   if(D.kw){kwast=D.kw;rooster()}
   if(D.rd){const d=parse(D.rd);if(dienst(d)!==kwast){zetDienst(d,kwast);toast('');$('rmsg').textContent='';save();draw()}}
-  if(D.v){if(D.v==='ros'){const d=document.body.dataset.view==='week'?add(cur,3):new Date();mnd=new Date(d.getFullYear(),d.getMonth(),1);$('rmsg').textContent=''}view(D.v);open=mvo=null;draw();scrollTo(0,0)}
-  if(D.day){sel=+D.day;mvo=null;if(document.body.dataset.view!=='nu'){view('nu');scrollTo(0,0)}draw()}
-  if(D.b){if(skip){skip=false;return}open=open===D.b?null:D.b;mvo=null;draw()}
-  if(D.x){const id=open;open=mvo=null;draw();$('b-'+id)?.focus({preventScroll:true})}
+  if(D.v&&D.v===document.body.dataset.view)scrollTo(0,0);
+  else if(D.v){if(D.v==='ros'){const d=document.body.dataset.view==='week'?add(cur,3):new Date();mnd=new Date(d.getFullYear(),d.getMonth(),1);$('rmsg').textContent=''}view(D.v);open=mvo=null;draw();scrollTo(0,0);stap(1)}
+  if(D.day){const nw=document.body.dataset.view!=='nu';sel=+D.day;open=mvo=null;if(nw)view('nu');draw();if(nw)scrollTo(0,0);stap(nw)}
+  if(D.b){if(skip){skip=false;return}if(open===D.b)return dicht();const eerst=!open;open=D.b;mvo=null;draw();stap(eerst)}
+  if(D.x)dicht();
   if(D.k){const n=own().dn;if(n[D.k])delete n[D.k];else{n[D.k]=true;pin(own())}save();draw()}
   if(D.o){mvo=mvo===D.o?null:D.o;draw()}
   if(D.go){const t=$(D.q+'t-'+D.go).value,i=+$(D.q+'d-'+D.go).value;if(!t){$(D.q+'t-'+D.go).focus();return}place(D.go,i,m(t));if(document.body.dataset.view==='nu'){sel=i;draw()}else{mvo=null;draw()}}
   if(b.id==='undo'&&undo){const u=undo,w=S.weeks[u.k];w.mv=u.mv;if(u.pos)w.pos=u.pos;else delete w.pos;toast('');save();draw()}
   if(D.c){const x=last.D.flatMap(d=>d.items).find(y=>y.id===D.c);try{await navigator.clipboard.writeText(icu(x,last.p));$('msg').textContent=x.name+' gekopieerd. Plak hem in Intervals.icu bij een nieuwe '+(x.sp==='fi'?'fietstraining':'looptraining')+'.';b.textContent='Gekopieerd'}catch{$('msg').textContent='Kopiëren lukt niet in deze weergave.';b.textContent='Kopiëren lukt hier niet'}}});
+// Uitleg sluiten: dat is ook een stap terug in de geschiedenis.
+const dicht=()=>{const id=open;open=mvo=null;draw();$('b-'+id)?.focus({preventScroll:true});if(history.state?.open){stil=true;history.back()}};
 // Bladeren: in de dag per dag, in de week per week.
 const move=n=>{if(document.body.dataset.view==='ros'){mnd=new Date(mnd.getFullYear(),mnd.getMonth()+n,1);$('rmsg').textContent='';draw();return}if(document.body.dataset.view==='nu'){sel+=n;if(sel<0||sel>6){cur=add(cur,n*7);sel=(sel+7)%7}}else cur=add(cur,n*7);open=mvo=null;toast('');$('msg').textContent='';draw()};
-$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('today').onclick=()=>{cur=mon(new Date());sel=(new Date().getDay()+6)%7;open=mvo=null;toast('');draw()};
+// Vegen met je vinger. De oude dag, week of maand schuift als kopie weg, de nieuwe schuift ernaast het beeld in.
+let vg=null;
+const vlak=()=>({nu:document.querySelector('.v-nu'),week:document.querySelector('.v-week'),ros:$('mwrap')})[document.body.dataset.view],kalm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const veegStop=()=>{if(!vg)return;clearTimeout(vg.t);vg.oud?.remove();if(vg.el){vg.el.style.transform=vg.el.style.transition=''}document.body.classList.remove('veeg');vg=null};
+// Zet de volgende (n=1) of vorige (n=-1) alvast klaar. De titel verandert pas als je loslaat.
+const veegKlaar=n=>{
+  const el=vlak(),oud=el.cloneNode(true),kop=[$('ttl').textContent,$('sub').innerHTML,$('today').hidden],was={cur,sel,mnd,open,undo,toast:$('toast').innerHTML,rm:$('rmsg').textContent};
+  // De kopie staat achteraan, dus de app vindt steeds de echte onderdelen.
+  oud.querySelectorAll('.card button[data-x]').forEach(e=>e.closest('.card').remove());
+  oud.removeAttribute('id');oud.className='oud';oud.setAttribute('aria-hidden','true');oud.inert=true;
+  Object.assign(vg,{n,el,was,oud,b:el.offsetWidth+32});
+  move(n);el.append(oud);oud.style.left=-n*vg.b+'px';
+  vg.titel=[$('ttl').textContent,$('sub').innerHTML,$('today').hidden];[$('ttl').textContent,$('sub').innerHTML,$('today').hidden]=kop};
+const veegZet=(x,tijd)=>{vg.el.style.transition=tijd?`transform ${tijd}ms cubic-bezier(.2,.7,.3,1)`:'none';vg.el.style.transform=`translateX(${x+vg.n*vg.b}px)`};
+const veegAf=door=>{const g=vg;g.uit=1;
+  if(door){[$('ttl').textContent,$('sub').innerHTML,$('today').hidden]=g.titel;veegZet(-g.n*g.b,240);g.af=()=>{veegStop();stap()};g.t=setTimeout(g.af,250)}
+  else{veegZet(0,200);g.af=()=>{veegStop();({cur,sel,mnd,open,undo}=g.was);$('toast').innerHTML=g.was.toast;$('rmsg').textContent=g.was.rm;draw()};g.t=setTimeout(g.af,210)}};
+const blader=n=>{if(vg){if(!vg.uit)return;vg.af()}if(kalm()||!vlak()){move(n);stap();return}vg={};veegKlaar(n);veegZet(0);vg.el.offsetWidth;veegAf(true)};
+const MN=document.querySelector('main');
+// Gebruikt touch en niet pointer: die blijven komen, ook als het onderdeel onder je vinger opnieuw is getekend.
+// preventDefault houdt het scrollen van de browser tegen zodra je opzij veegt.
+MN.addEventListener('touchstart',e=>{
+  if(vg?.uit)vg.af();if(e.touches.length>1){if(vg?.n)veegAf(false);else vg=null;return}
+  if(vg||!vlak()?.contains(e.target))return;
+  const p=e.touches[0],stop=new AbortController(),o={signal:stop.signal};vg={x0:p.clientX,y0:p.clientY,t0:e.timeStamp};
+  const g=vg,los=q=>{stop.abort();if(vg!==g||g.uit)return;if(!g.n){vg=null;return}
+    const w=Math.abs(g.dx||0),snel=w/Math.max(1,q.timeStamp-g.t0);veegAf(q.type==='touchend'&&(w>g.b*.28||w>24&&snel>.35))};
+  e.target.addEventListener('touchmove',q=>{
+    if(vg!==g||g.uit)return;if(dr?.on){veegStop();return}
+    const dx=q.touches[0].clientX-g.x0,dy=q.touches[0].clientY-g.y0;
+    if(!g.n){if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){vg=null;return}if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy)*1.3)return;
+      if(!q.cancelable){vg=null;return}
+      q.preventDefault();dStop();document.body.classList.add('veeg');veegKlaar(dx<0?1:-1);g.x0+=dx;g.t0=q.timeStamp;if(kalm())g.el.style.transform='';else veegZet(0);return}
+    if(q.cancelable)q.preventDefault();g.dx=g.n>0?Math.min(0,dx):Math.max(0,dx);if(!kalm())veegZet(g.dx)},{...o,passive:false});
+  e.target.addEventListener('touchend',los,o);e.target.addEventListener('touchcancel',los,o)},{passive:true});
+$('prev').onclick=()=>blader(-1);$('next').onclick=()=>blader(1);
+$('today').onclick=()=>{veegStop();cur=mon(new Date());sel=(new Date().getDay()+6)%7;open=mvo=null;toast('');draw()};
 // Slepen in de week. Met een vinger eerst even vasthouden, anders zou je per ongeluk slepen tijdens het scrollen.
 let dr=null,skip=false;
 const dStop=()=>{if(!dr)return;clearTimeout(dr.t);cancelAnimationFrame(dr.f);document.body.classList.remove('dragging');dr=null};
@@ -617,9 +691,9 @@ function checkPlan(o){
   if(o.bad!=null){if(!Array.isArray(o.bad)||o.bad.length!==7||!o.bad.every(d=>Array.isArray(d)&&d.length<=6&&d.every(u=>Array.isArray(u)&&u.length===2&&u.every(tijd)&&u[0]<u[1])))return null;c.bad=o.bad.map(d=>d.map(u=>[...u]))}
   for(const k of ks){const w=o.weken[k];if(!isDate(k)||iso(mon(parse(k)))!==k||!isObj(w)||!txt(w.n,40)||!Array.isArray(w.t)||w.t.length>20)return null;
     const t=[];for(const x of w.t){
-      if(!isObj(x)||!heel(x.d,0,6)||!Object.hasOwn(KN,x.sp)||!Object.hasOwn(KN[x.sp],x.k)||!Array.isArray(x.m)||x.m.length!==2||!x.m.every(v=>heel(v,10,600))||x.m[0]>x.m[1]||x.b!=null&&!(x.sp==='fi'&&heel(x.b,1,120))||x.n!=null&&!txt(x.n,200)||![undefined,true,false].includes(x.o))return null;
-      if(x.k==='test'&&x.sp==='fi'&&mid(x.m)<50||x.k==='tempo'&&mid(x.m)<65||x.k==='vlot'&&mid(x.m)<40||x.k==='race'&&mid(x.m)<(x.sp==='fi'?25:12))return null;
-      t.push({d:x.d,sp:x.sp,k:x.k,m:[...x.m],...(x.b&&{b:x.b}),...(x.n&&{n:x.n}),...(x.o&&{o:true})})}
+      if(!isObj(x)||!heel(x.d,0,6)||!Object.hasOwn(KN,x.sp)||!Object.hasOwn(KN[x.sp],x.k)||!Array.isArray(x.m)||x.m.length!==2||!x.m.every(v=>heel(v,10,600))||x.m[0]>x.m[1]||x.b!=null&&!(x.sp==='fi'&&heel(x.b,1,120))||x.n!=null&&!txt(x.n,200)||x.q!=null&&!txt(x.q,300)||x.i!=null&&!(Array.isArray(x.i)&&x.i.length===3&&heel(x.i[0],1,30)&&heel(x.i[1],10,7200)&&heel(x.i[2],x.i[1],7200))||![undefined,true,false].includes(x.o))return null;
+      if(x.k==='test'&&x.sp!=='zw'&&mid(x.m)<50||(x.k==='tempo'||x.k==='vlot')&&mid(x.m)<25||x.k==='race'&&mid(x.m)<(x.sp==='fi'?25:12))return null;
+      t.push({d:x.d,sp:x.sp,k:x.k,m:[...x.m],...(x.b&&{b:x.b}),...(x.n&&{n:x.n}),...(x.q&&{q:x.q}),...(x.i&&{i:[...x.i]}),...(x.o&&{o:true})})}
     c.weken[k]={n:w.n,t}}
   return c;
 }
@@ -629,12 +703,171 @@ function neemSchema(pl){
   let mee=0;
   for(const[k,w]of Object.entries(S.weeks)){
     const nw=pl.weken[k],oud=S.plan?.weken[k];
-    if(oud&&JSON.stringify(oud.t)!==JSON.stringify(nw?.t))for(const o of[w.mv,w.dn,w.pos||{}])for(const id of Object.keys(o))if(id[0]==='p')delete o[id];
+    // Vinkjes en verplaatsingen gaan mee naar dezelfde training in het nieuwe schema: zelfde sport en soort, liefst op dezelfde dag.
+    if(oud){const na={},vrij=new Set((nw?.t||[]).keys());
+      for(const streng of[1,0])oud.t.forEach((a,i)=>{if(na[i]!=null)return;const j=[...vrij].find(j=>{const b=nw.t[j];return b.sp===a.sp&&b.k===a.k&&(!streng||b.d===a.d)});if(j!=null){na[i]=j;vrij.delete(j)}});
+      const gelijk=oud.t.length===nw?.t.length&&oud.t.every((a,i)=>na[i]===i&&['d','m','b'].every(k=>JSON.stringify(a[k])===JSON.stringify(nw.t[i][k])));
+      if(!gelijk)for(const f of['mv','dn','pos']){if(!w[f])continue;const o={};for(const[id,v]of Object.entries(w[f])){if(id[0]!=='p'){o[id]=v;continue}const j=na[id.slice(1)-1];if(j==null)continue;
+        if(f!=='pos')o['p'+(j+1)]=v;else if(w.dn[id])o['p'+(j+1)]=v}w[f]=o}}
     if(!nw)continue;
     for(const[id,[sp,...ks]]of Object.entries(NAAR)){if(!w.dn[id]||!w.pos?.[id])continue;
       const i=ks.map(q=>nw.t.findIndex((x,j)=>x.sp===sp&&x.k===q&&!w.dn['p'+(j+1)])).find(i=>i>=0);if(i==null)continue;
       if(S.plan&&oud)continue;w.dn['p'+(i+1)]=true;w.pos['p'+(i+1)]=[...w.pos[id]];mee++}}
   S.plan=pl;S.bron='eigen';return mee;
+}
+// PDF lezen: haalt de regels tekst uit een PDF, op de telefoon zelf. Er gaat niets naar internet.
+const PWIT=/[\0\t\n\f\r ]/,PEIND=/[\0\t\n\f\r ()<>\[\]{}\/%]/;
+function pdfLezer(s,i=0){
+  const lijst=e=>{const a=[];for(let v;(v=val())!==undefined;){if(v.op===e)break;if(v.op==='R'&&a.length>1){a.pop();a.push({r:a.pop()})}else a.push(v)}return a};
+  const val=()=>{
+    for(;;){while(i<s.length&&PWIT.test(s[i]))i++;if(s[i]!=='%')break;while(i<s.length&&s[i]!=='\n'&&s[i]!=='\r')i++}
+    if(i>=s.length)return;
+    const c=s[i];
+    if(c==='/'){let j=++i;while(j<s.length&&!PEIND.test(s[j]))j++;const n=s.slice(i,j).replace(/#([0-9a-f]{2})/gi,(_,h)=>String.fromCharCode(parseInt(h,16)));i=j;return{n}}
+    if(c==='('){let o='',d=1;i++;for(;i<s.length;i++){let k=s[i];
+        if(k==='\\'){k=s[++i];const oct=/^[0-7]{1,3}/.exec(s.slice(i,i+3));if(oct){o+=String.fromCharCode(parseInt(oct[0],8)&255);i+=oct[0].length-1}else if(k==='\r'){if(s[i+1]==='\n')i++}else if(k!=='\n')o+=({n:'\n',r:'\r',t:'\t',b:'\b',f:'\f'})[k]??k??'';continue}
+        if(k==='(')d++;if(k===')'&&!--d){i++;break}o+=k}
+      return{s:o}}
+    if(c==='<'&&s[i+1]==='<'){i+=2;const a=lijst('>>'),d=Object.create(null);for(let k=0;k+1<a.length;k+=2)if(a[k].n!=null)d[a[k].n]=a[k+1];return{d}}
+    if(c==='<'){let j=s.indexOf('>',i);if(j<0)j=s.length;let h=s.slice(i+1,j).replace(/[^0-9a-f]/gi,''),o='';if(h.length%2)h+='0';for(let k=0;k<h.length;k+=2)o+=String.fromCharCode(parseInt(h.substr(k,2),16));i=j+1;return{s:o}}
+    if(c==='['){i++;return{a:lijst(']')}}
+    if(c==='>'&&s[i+1]==='>'){i+=2;return{op:'>>'}}
+    if('])>{}'.includes(c)){i++;return{op:c}}
+    let j=i+1;while(j<s.length&&!PEIND.test(s[j]))j++;const w=s.slice(i,j);i=j;
+    return/^[+-]?(\d+\.?\d*|\.\d+)$/.test(w)?parseFloat(w):{op:w}};
+  return{val,pos:()=>i,naar:n=>i=n}}
+const bin=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return s};
+async function pdfRegels(buf){
+  const U=new Uint8Array(buf),s=bin(U),O=new Map(),re=/(\d+)[ \t\r\n]+\d+[ \t\r\n]+obj\b/g;let budget=6e7;
+  for(let g;g=re.exec(s);){const L=pdfLezer(s,re.lastIndex),v=L.val();let st=null;re.lastIndex=Math.max(L.pos(),re.lastIndex);
+    const r=v?.d&&/^\s*stream(\r\n|\n|\r)/.exec(s.slice(L.pos(),L.pos()+60));
+    if(r){const a=L.pos()+r[0].length,n=v.d.Length;let b=typeof n==='number'&&/^\s*endstream/.test(s.slice(a+n,a+n+24))?a+n:s.indexOf('endstream',a);if(b<0)b=s.length;st=[a,b];re.lastIndex=b}
+    O.set(+g[1],{v,st})}
+  if(/\/Encrypt\b/.test(s))throw Error('slot');
+  const vol=v=>{for(let i=0;v?.r!=null&&i<9;i++)v=O.get(v.r)?.v;return v},dict=v=>vol(v)?.d||Object.create(null),obj=v=>v?.r!=null?O.get(v.r):null;
+  const blaas=async u=>{const ds=new DecompressionStream('deflate'),w=ds.writable.getWriter(),r=ds.readable.getReader(),P=[];let n=0;w.write(u).catch(()=>{});w.close().catch(()=>{});
+    try{for(let q;!(q=await r.read()).done;){P.push(q.value);n+=q.value.length;if((budget-=q.value.length)<0)throw Error('groot')}}catch{r.cancel().catch(()=>{});if(budget<0)throw Error('groot')}
+    const o=new Uint8Array(n);let k=0;for(const p of P){o.set(p,k);k+=p.length}return o};
+  const a85=t=>{const o=[];let n=0,c=0;t=t.replace(/\s/g,'').replace(/^<~/,'').split('~')[0];for(const h of t){if(h==='z'&&!c){o.push(0,0,0,0);continue}n=n*85+h.charCodeAt(0)-33;if(++c===5){o.push(n>>>24&255,n>>>16&255,n>>>8&255,n&255);n=c=0}}
+    if(c>1){for(let i=c;i<5;i++)n=n*85+84;o.push(...[n>>>24&255,n>>>16&255,n>>>8&255].slice(0,c-1))}return Uint8Array.from(o)};
+  const inhoud=async q=>{if(!q?.st)return'';let u=U.subarray(...q.st),f=vol(q.v.d.Filter);
+    for(const x of f?f.a||[f]:[]){const n=vol(x)?.n;if(/^(FlateDecode|Fl)$/.test(n))u=await blaas(u);else if(/^(ASCII85Decode|A85)$/.test(n))u=a85(bin(u));else if(/^(ASCIIHexDecode|AHx)$/.test(n))u=Uint8Array.from(pdfLezer('<'+bin(u).split('>')[0]+'>').val().s,c=>c.charCodeAt(0));else return''}
+    return bin(u)};
+  for(const q of[...O.values()])if(q.v?.d?.Type?.n==='ObjStm'){const t=await inhoud(q),L=pdfLezer(t),N=vol(q.v.d.N),F=vol(q.v.d.First),k=[];for(let i=0;i<N;i++)k.push([L.val(),L.val()]);for(const[n,o]of k)if(!O.has(n)){L.naar(F+o);O.set(n,{v:L.val()})}}
+  // Letters en breedtes per lettertype.
+  const NM={space:' ',hyphen:'-',endash:'–',emdash:'—',period:'.',comma:',',colon:':',semicolon:';',parenleft:'(',parenright:')',slash:'/',plus:'+',quotesingle:"'",quoteright:'’',quoteleft:'‘',eacute:'é',ediaeresis:'ë',bullet:'•',periodcentered:'·',asciitilde:'~',multiply:'×',zero:'0',one:'1',two:'2',three:'3',four:'4',five:'5',six:'6',seven:'7',eight:'8',nine:'9',fi:'fi',fl:'fl'},FC=new Map(),WA=new TextDecoder('windows-1252');
+  const code=t=>[...t].reduce((n,c)=>n*256+c.charCodeAt(0),0),u16=t=>{let o='';for(let i=0;i+1<t.length;i+=2)o+=String.fromCharCode(code(t.substr(i,2)));return o};
+  const letter=async ref=>{const id=ref?.r??ref;if(FC.has(id))return FC.get(id);
+    const d=dict(ref),twee=d.Subtype?.n==='Type0',kaart=new Map(),W=new Map();let std=500,k=[];FC.set(id,{twee,kaart,br:c=>W.get(c)??std});
+    const L=pdfLezer(await inhoud(obj(d.ToUnicode)));
+    for(let v;(v=L.val())!==undefined;){if(/^begin/.test(v.op||''))k=[];
+      else if(v.op==='endbfchar'){for(let i=0;i+1<k.length;i+=2)if(k[i].s!=null&&k[i+1].s!=null)kaart.set(code(k[i].s),u16(k[i+1].s))}
+      else if(v.op==='endbfrange'){for(let i=0;i+2<k.length;i+=3){const a=code(k[i].s||''),b=Math.min(code(k[i+1].s||''),a+65535),t=k[i+2];for(let c=a;c<=b;c++){if(t.a){if(t.a[c-a]?.s)kaart.set(c,u16(t.a[c-a].s))}else if(t.s){const q=u16(t.s);kaart.set(c,q.slice(0,-1)+String.fromCharCode(q.charCodeAt(q.length-1)+c-a))}}}}
+      else k.push(v)}
+    if(twee){const f=dict(vol(d.DescendantFonts)?.a?.[0]),w=vol(f.W)?.a||[];std=vol(f.DW)??1000;for(let i=0;i<w.length;){const a=vol(w[i]),b=vol(w[i+1]);if(b?.a){b.a.forEach((x,j)=>W.set(a+j,vol(x)));i+=2}else{for(let c=a;c<=b&&c<a+65536;c++)W.set(c,vol(w[i+2]));i+=3}}}
+    else{const w=vol(d.Widths)?.a||[],a=vol(d.FirstChar)||0;w.forEach((x,j)=>W.set(a+j,vol(x)));
+      let c=0;const df=vol(dict(d.Encoding).Differences)?.a||[],eigenK=new Map();for(const x of df){if(typeof x==='number')c=x;else if(x.n!=null){const u=/^uni([0-9A-F]{4})$/.exec(x.n);eigenK.set(c++,u?String.fromCharCode(parseInt(u[1],16)):NM[x.n]??(x.n.length===1?x.n:''))}}
+      for(let i=32;i<256;i++)if(!kaart.has(i))kaart.set(i,eigenK.get(i)??WA.decode(Uint8Array.of(i)))}
+    return FC.get(id)};
+  const maal=(a,b)=>[a[0]*b[0]+a[1]*b[2],a[0]*b[1]+a[1]*b[3],a[2]*b[0]+a[3]*b[2],a[2]*b[1]+a[3]*b[3],a[4]*b[0]+a[5]*b[2]+b[4],a[4]*b[1]+a[5]*b[3]+b[5]];
+  const teken=async(txt,res,M0,uit,diep)=>{
+    const L=pdfLezer(txt),fonts=dict(res.Font),xo=dict(res.XObject),stapel=[];let a=[],g={M:M0,f:null,fs:1,Tc:0,Tw:0,Tz:1,TL:0,Ts:0},T=[1,0,0,1,0,0],R=T;
+    const nl=(x,y)=>{R=maal([1,0,0,1,x,y],R);T=R},schrijf=t=>{if(!g.f)return;const b=g.f.twee?2:1,M=maal(T,g.M);let str='',w=0;
+      for(let i=0;i+b<=t.length;i+=b){const c=code(t.substr(i,b));str+=g.f.kaart.get(c)??'';w+=(g.f.br(c)/1000*g.fs+g.Tc+(b===1&&c===32?g.Tw:0))*g.Tz}
+      T=maal([1,0,0,1,w,0],T);const E=maal(T,g.M);if(str.trim())uit.push({x:M[4],y:M[5]+g.Ts*M[3],e:E[4],h:Math.abs(g.fs*Math.hypot(M[2],M[3]))||1,s:str})};
+    for(let v;(v=L.val())!==undefined;){if(v.op==null){a.push(v);continue}
+      const n=i=>typeof a[i]==='number'?a[i]:0;
+      switch(v.op){
+        case'q':stapel.push({...g});break;case'Q':g=stapel.pop()||g;break;case'cm':g.M=maal([0,1,2,3,4,5].map(n),g.M);break;
+        case'BT':T=R=[1,0,0,1,0,0];break;case'Tf':g.f=fonts[a[0]?.n]?await letter(fonts[a[0].n]):null;g.fs=n(1);break;
+        case'Tc':g.Tc=n(0);break;case'Tw':g.Tw=n(0);break;case'Tz':g.Tz=n(0)/100;break;case'TL':g.TL=n(0);break;case'Ts':g.Ts=n(0);break;
+        case'Td':nl(n(0),n(1));break;case'TD':g.TL=-n(1);nl(n(0),n(1));break;case'Tm':T=R=[0,1,2,3,4,5].map(n);break;case'T*':nl(0,-g.TL);break;
+        case'Tj':schrijf(a[0]?.s||'');break;case"'":nl(0,-g.TL);schrijf(a[0]?.s||'');break;case'"':g.Tw=n(0);g.Tc=n(1);nl(0,-g.TL);schrijf(a[2]?.s||'');break;
+        case'TJ':for(const x of a[0]?.a||[]){if(typeof x==='number')T=maal([1,0,0,1,-x/1000*g.fs*g.Tz,0],T);else schrijf(x.s||'')}break;
+        case'BI':{const i=/\sEI\s/g;i.lastIndex=L.pos();const e=i.exec(txt);if(e)L.naar(i.lastIndex);break}
+        case'Do':{const q=obj(xo[a[0]?.n]);if(q?.v?.d?.Subtype?.n==='Form'&&diep<5){const mx=vol(q.v.d.Matrix)?.a;await teken(await inhoud(q),q.v.d.Resources?dict(q.v.d.Resources):res,mx?.length===6?maal(mx.map(vol),g.M):g.M,uit,diep+1)}}}
+      a=[]}};
+  // Bladzijden op volgorde, met per bladzijde de regels van boven naar beneden.
+  const pag=[],loop=(ref,res,diep)=>{const d=dict(ref);if(d.Resources)res=dict(d.Resources);if(d.Kids&&diep<40)for(const k of vol(d.Kids)?.a||[])loop(k,res,diep+1);else if(d.Contents)pag.push([d.Contents,res])};
+  const cat=[...O.values()].filter(q=>q.v?.d?.Type?.n==='Catalog').at(-1);if(cat)loop(cat.v.d.Pages,Object.create(null),0);
+  const R=[];
+  for(const[c,res]of pag.slice(0,200)){const l=vol(c)?.a||[c],uit=[];let t='';for(const x of l)t+=await inhoud(obj(x))+'\n';
+    await teken(t,res,[1,0,0,1,0,0],uit,0);uit.sort((a,b)=>b.y-a.y);
+    const rg=[];for(const x of uit){const r=rg.at(-1);if(r&&r.y-x.y<Math.min(r.h,x.h)*.5)r.d.push(x);else rg.push({y:x.y,h:x.h,d:[x]})}
+    for(const r of rg){r.d.sort((a,b)=>a.x-b.x);let o='',e=null;for(const x of r.d){if(e!=null&&x.x-e>x.h*.15&&!/\s$/.test(o))o+=' ';o+=x.s;e=x.e}R.push(o.replace(/\s+/g,' ').trim())}}
+  return R.filter(Boolean);
+}
+// Leest een schema uit gewone tekst: per week een kop, daaronder per dag een regel die begint met Ma, Di, Wo enzovoort.
+const MND='jan feb mrt apr mei jun jul aug sep okt nov dec'.split(' '),DATUM='(\\d{1,2})(?:[-\\/.](\\d{1,2})|\\s+(jan|feb|mrt|maart|apr|mei|jun|jul|aug|sep|okt|nov|dec)[a-z]*\\.?)(?:[-\\/.\\s](20\\d\\d))?(?![\\d:])';
+function leesSchema(R,naam){
+  const nu=new Date(),W=[],niet=[],DK=/^(ma|di|wo|do|vr|za|zo)(?:andag|nsdag|ensdag|nderdag|ijdag|terdag|ndag)?\b[.:]?\s*(.*)$/i,dt=t=>{const g=new RegExp('^\\W*'+DATUM,'i').exec(t);return g&&{d:+g[1],m:g[2]?+g[2]:MND.indexOf(g[3].toLowerCase().replace('maart','mrt'))+1,j:+g[4]||0,rest:t.slice(g[0].length)}};
+  let w=null,dag=null,kop='',bad='',inBad=false,race=null;
+  for(let r of R){r=r.replace(/[\u2010-\u2015\u2212]/g,'-').replace(/[\u2018\u2019\u00b4`]/g,"'").replace(/\s+/g,' ').trim();
+    if(/^(pagina|page|blz\.?)?\s*\d+(\s*(van|of|\/)\s*\d+)?$/i.test(r))continue;
+    const k=/^week\s*(\d{1,2})\b(.*)$/i.exec(r),bereik=!k&&dt(r),rest=k?k[2]:bereik&&/^\s*(t\/m|tot|-)/i.test(bereik.rest)?r:null;
+    if(rest!=null){const a=dt(rest),nm=(a?a.rest:rest).split(/\s[^\w\s~]\s|[:|()]/).map(x=>x.replace(/^\W+|\W+$/g,'')).find(x=>/[a-z]{4}/i.test(x)&&!/\d{1,2}[-\/]\d|^(t\/m|tot)\b/i.test(x));
+      w={a,n:(nm||'Week '+(k?k[1]:W.length+1)).slice(0,40),t:Array(7).fill('')};W.push(w);dag=null;inBad=false;continue}
+    if(!w){if(!kop&&/[a-z]{3}/i.test(r))kop=r;const z=/^zwembad\b/i.test(r);if(z)inBad=true;if(inBad)bad+=' '+r;continue}
+    const g=DK.exec(r);
+    if(g&&(/^[A-Z]/.test(r)||g[0].match(/^\w+/)[0].length>2)){dag=['ma','di','wo','do','vr','za','zo'].indexOf(g[1].toLowerCase());r=g[2]}
+    if(dag==null)continue;
+    const a=dt(r);if(a){w.dd??={...a,i:dag};r=a.rest.trim()}
+    // Regels met alleen een dienst horen niet bij de training.
+    if(/^(\S+ )?\d\d:\d\d ?- ?\d\d:\d\d$/.test(r)||/^vrij\b( \(.*\))?$/i.test(r))continue;
+    if(r)w.t[dag]+=(w.t[dag]?' ':'')+r}
+  // Datums: zonder jaartal kiest de app het jaar waarin die dag klopt.
+  let vor=null;const V=W.filter(x=>x.t.some(Boolean)),jr=(a,i,bij)=>[a.j||0,...(a.j?[]:[-1,0,1,2].map(n=>nu.getFullYear()+n))].filter(Boolean).map(j=>add(new Date(j,a.m-1,a.d),-i)).sort((p,q)=>(+p!==+mon(p))-(+q!==+mon(q))||Math.abs(p-bij)-Math.abs(q-bij))[0];
+  for(const x of V){const a=x.a||x.dd;if(a)x.ma=mon(jr(a,x.a?0:a.i,vor?add(vor,7):nu));else if(vor)x.ma=add(vor,7);if(x.ma)vor=x.ma}
+  const i0=V.findIndex(x=>x.ma),gok=i0<0&&V.length>0;
+  if(gok)V.forEach((x,i)=>x.ma=add(mon(parse(S.race)),7*(i-V.length+1)));else for(let i=i0-1;i>=0;i--)V[i].ma=add(V[i+1].ma,-7);
+  const weken={};let aantal=0;
+  for(const x of V){const t=[];
+    x.t.forEach((q,d)=>{if(!q)return;if(/^(race|wedstrijd)\s?dag\b/i.test(q)){race=iso(add(x.ma,d));x.n='Wedstrijdweek';return}const o=leesDag(q,d);t.push(...o.t);if(o.niet)niet.push(`${DN[d].slice(0,2)} ${nf(add(x.ma,d))}: ${q.slice(0,160)}`)});
+    if(!weken[iso(x.ma)]){weken[iso(x.ma)]={n:x.n,t};aantal+=t.length}}
+  const nm=(kop.split(/\s-\s|\s[^\w\s]\s/)[0].replace(/^\W+|\W+$/g,'').trim()||naam||'Mijn schema').slice(0,40),pl={naam:nm,weken},b=leesBad(bad,V);if(b)pl.bad=b;
+  return{pl,niet,race,gok,aantal};
+}
+// Openingstijden van het zwembad, als het schema die noemt.
+function leesBad(t,V){
+  const B=Array.from({length:7},()=>[]),dn='(ma|di|wo|do|vr|za|zo)',re=new RegExp(`\\b${dn}(?: t\\/m ${dn})?\\b([^a-z]*(?:(?:ook|en)[^a-z]*)*)`,'gi'),ix=x=>['ma','di','wo','do','vr','za','zo'].indexOf(x.toLowerCase());
+  for(const g of t.matchAll(re))for(const u of g[3].matchAll(/(\d\d:\d\d) ?- ?(\d\d:\d\d)/g))if(u[1]<u[2])for(let i=ix(g[1]),e=g[2]?ix(g[2]):i;i<=e;i++)B[i].push([u[1],u[2]]);
+  // Staat er bij een zwemtraining een latere begintijd, dan gaat die voor.
+  for(const x of V)x.t.forEach((q,i)=>{const g=/zwem[^.]*?(\d\d:\d\d) ?- ?(\d\d:\d\d)/i.exec(q);if(g)for(const u of B[i])if(u[1]===g[2]&&g[1]>u[0])u[0]=g[1]});
+  B.forEach(b=>b.sort((p,q)=>p[0]<q[0]?-1:1).splice(6));return B.some(b=>b.length)?B:null;
+}
+const SPR=[['zw',/zwem|zwom|borstcrawl|\bswim/i],['fi',/fiets|\bftp\b|\brit\b|duurrit|tacx|zwift|\bbike/i],['lo',/\bloop|lopen|duurloop|\brun\b|\brunning/i]];
+const sport=t=>SPR.map(([k,r])=>[k,t.search(r)]).filter(x=>x[1]>=0).sort((a,b)=>a[1]-b[1])[0]?.[0];
+function leesDag(q,d){
+  const KR=/kracht|mobiliteit|stabiliteit|\bcore\b|yoga|rekken|stretch/i,cit=q.replace(/[.;,+]?\s*\d+(-\d+)?\s*min\.?\s*(lichte\s+)?(kracht|mobiliteit)[^.;]*/gi,'').replace(/\s*\+\s*(kracht|mobiliteit)\b/gi,'').trim().slice(0,300);
+  let s=q.replace(/\([^)]*\)/g,' ').replace(/(\d)\s*[–—]\s*(\d)/g,'$1-$2').replace(/(\d)\.(\d)/g,'$1,$2').replace(/\s+/g,' '),kop=[];
+  const g=/^([^:.;\d]{3,60}):\s/.exec(s);if(g){kop=g[1].split(/\s\+\s|\s&\s/);s=s.slice(g[0].length)}
+  const uit=[];let niet=false;
+  for(const c0 of s.split(/;|,\s(?=(?:direct\s+)?(?:daarna|aansluitend)\s+\d)|\.(?=\s|$)|\s\+\s|\?\s/)){const c=c0.replace(/in plaats van.*/i,'').trim();if(!c||/^verder rust/i.test(c))continue;
+    // Duur: 75-90 min, 1:30 uur, 1,5 uur, 1u30. Blokken zoals 3x8 min tellen niet als duur.
+    const vrijx=c.replace(/\d+\s*[x×]\s*\d+(,\d+)?(\s*-\s*\d+)?\s*(min|minuten|sec|m|km|')?/gi,' ');let mm=null,g;
+    if(g=/(\d+)(?:\s*-\s*(\d+))?\s*(?:min\b|minuten|')/i.exec(vrijx))mm=[+g[1],+(g[2]||g[1])];
+    if(g=/(\d+)(?::(\d\d)|,(\d+))?\s*(?:-\s*(\d+)(?::(\d\d)|,(\d+))?\s*)?(?:uur|uren|u|h)(?![a-z])\s?(\d\d\b)?/i.exec(vrijx)){const a=(u,m,k)=>Math.round(+u*60+(m?+m:0)+(k?+('0.'+k)*60:0)),v=a(g[1],g[2]||g[7],g[3]);mm=[v,g[4]?a(g[4],g[5],g[6]):v]}
+    const brick=/\bbrick\b|koppelloop/i.test(c)||/^(direct\s+)?(daarna|aansluitend|direct)\s+\d/i.test(c),vorige=uit.at(-1);
+    if(brick&&mm&&vorige?.sp==='fi'){vorige.b=Math.min(120,Math.round((mm[0]+mm[1])/2));continue}
+    if(KR.test(c)&&!sport(c.replace(KR,'')))continue;
+    const eigenS=sport(c),sk=[...new Set(kop.map(sport).filter(Boolean))],sp=eigenS||(sk.length===1?sk[0]:null);
+    if(!sp){if(mm&&!KR.test(kop.join(' '))&&!/rust/i.test(c))niet=true;continue}
+    const kw=c+' '+kop.filter(x=>sport(x)===sp).join(' '),is=r=>r.test(kw);let k;
+    if(sp==='zw')k=is(/test/i)?'test':is(/techniek/i)?'techniek':is(/losmaken|loszwem/i)?'los':'duur';
+    else if(sp==='fi')k=is(/test/i)?'test':is(/losmaken|(race|wedstrijd)gevoel/i)?'race':is(/losfiets/i)?'los':is(/\blange?\b/i)?'lang':is(/herstel/i)?'herstel':is(/\d\s*[x×]\s*\d|tempo|interval|sweet|drempel/i)?'tempo':'rustig';
+    else k=is(/test/i)?'test':is(/losmaken|(race|wedstrijd)gevoel/i)?'race':is(/\blange?\b/i)?'lang':is(/\d\s*[x×]\s*\d|vlot|interval|(^|\s)tempo|drempel|versnelling/i)?'vlot':'rustig';
+    if(!mm){const a=/(\d+(?:,\d+)?)\s*(km|m|meter)\b/i.exec(vrijx),af=a&&+a[1].replace(',','.')*(/km/i.test(a[2])?1:.001);
+      if(k==='test')mm={zw:[40,40],fi:[60,60],lo:[55,55]}[sp];
+      else if(af>=.3){const v=Math.max(10,r5(af*{zw:sec(S.css)/6*1.1,fi:60/28,lo:level().thr/60*1.2}[sp]));mm=[v,v]}
+      else continue}
+    mm=mm.map(v=>Math.min(600,v));if(mm[0]>mm[1])mm.reverse();if(mm[0]<10){niet=true;continue}
+    const x={d,sp,k,m:mm,q:cit},gem=(mm[0]+mm[1])/2,b=/(\d+)\s*[x×]\s*(\d+(?:,\d+)?)(?:\s*-\s*(\d+))?\s*(min|'|sec|km|m)?/i.exec(c);
+    if(sp==='fi'&&k==='rustig'&&gem>=150||sp==='lo'&&k==='rustig'&&gem>=80)x.k='lang';
+    if(['tempo','vlot'].includes(k)&&b){const e=(b[4]||'min').toLowerCase(),f=/^(min|')$/.test(e)?60:e==='sec'?1:(sp==='fi'?60/28*60:level().thr)*(e==='km'?1:.001),i=[+b[1],...[b[2],b[3]||b[2]].map(v=>Math.round(+v.replace(',','.')*f/5)*5)];if(i[0]>=1&&i[0]<=30&&i[1]>=10&&i[2]<=7200&&i[1]<=i[2])x.i=i}
+    if(x.k==='test'&&mid(mm)<{zw:30,fi:50,lo:50}[sp]||['tempo','vlot'].includes(x.k)&&mid(mm)<25||x.k==='race'&&mid(mm)<(sp==='fi'?25:12))x.k=sp==='zw'?'duur':'rustig';
+    if(/optioneel/i.test(c0))x.o=true;uit.push(x)}
+  const leeg=!uit.length&&!/^(volledige |vrij|rust|herstel\s*:?\s*rust|geen)/i.test(q)&&!KR.test(q);
+  return{t:uit,niet:niet||leeg};
 }
 let plek='bmsg';
 const bsay=(t,err)=>{$('bmsg').textContent=$('pmsg').textContent=$('rmsg').textContent='';$(plek).textContent=t;$(plek).className=err?'err':''};
@@ -656,12 +889,13 @@ $('bsave').onclick=backup;
 $('let').onclick=async e=>{
   if(e.target.id==='ll'){bzet(Date.now()-23*DAG);$('let').innerHTML=''}
   if(e.target.id==='lb'){await backup();const p=$('let').querySelector('p');if(!p)return;p.textContent=$('bmsg').textContent;if(!mis&&Date.now()-btijd()<DAG)$('let').querySelector('.act').remove()}};
-$('rload').onclick=()=>{plek='rmsg';bsay('');$('bfile').value='';$('bfile').click()};
-$('pload').onclick=()=>{plek='pmsg';bsay('');$('bfile').value='';$('bfile').click()};
-$('bload').onclick=()=>{plek='bmsg';bsay('');$('bfile').value='';$('bfile').click()};
+$('rload').onclick=()=>{plek='rmsg';bsay('');$('bfile').value='';$('bfile').accept='.json,application/json';$('bfile').click()};
+$('pload').onclick=()=>{plek='pmsg';bsay('');$('bfile').value='';$('bfile').accept='.pdf,.json,application/pdf,application/json';$('bfile').click()};
+$('bload').onclick=()=>{plek='bmsg';bsay('');$('bfile').value='';$('bfile').accept='.json,application/json';$('bfile').click()};
 $('bfile').onchange=async()=>{
   const f=$('bfile').files[0],no=' Er is niets veranderd.';if(!f)return;
   let o;
+  if(/\.pdf$/i.test(f.name)||f.type==='application/pdf')return leesPdf(f,no);
   if(f.size>5e6)return bsay('Dit bestand is te groot voor een back-up van de Triathlonplanner.'+no,1);
   try{o=await f.text()}catch{return bsay('Het bestand kon niet worden gelezen.'+no,1)}
   try{o=JSON.parse(o)}catch{return bsay('Dit bestand is beschadigd of is geen back-up.'+no,1)}
@@ -677,13 +911,33 @@ $('bfile').onchange=async()=>{
     $('rdlg').returnValue='';$('rdlg').showModal();return}
   if(plek==='rmsg')return bsay('Dit is geen roosterbestand. Een schema of back-up laad je in bij Profiel.'+no,1);
   if(o.soort==='schema'){const pl=checkPlan(o.schema);if(!pl)return bsay('Dit schema is niet compleet of bevat gegevens die niet kloppen.'+no,1);
-    const n=neemSchema(pl);open=mvo=null;toast('');save();draw();return mis?0:bsay(`Je schema “${pl.naam}” is ingeladen, met ${Object.keys(pl.weken).length} weken. Je rooster is gelijk gebleven.${n?` Afgevinkte trainingen die meegingen: ${n}.`:''}`)}
+    return schemaKlaar(pl)}
   if(plek==='pmsg')return bsay('Dit is een back-up, geen schema. Gebruik daarvoor de knop Back-up terugzetten onderaan.'+no,1);
   const data=checkData(o.gegevens),made=new Date(o.gemaakt);
   if(!data||typeof o.gemaakt!=='string'||isNaN(made))return bsay('Deze back-up is niet compleet of bevat gegevens die niet kloppen.'+no,1);
   pending=data;const n=Object.keys(data.weeks).length;
   $('bdt').textContent=`Deze back-up is van ${made.toLocaleString('nl-NL',{dateStyle:'long',timeStyle:'short'})} en bevat ${n} ${n===1?'week':'weken'}. Al je huidige instellingen en weken worden vervangen. Dit kun je niet ongedaan maken, tenzij je eerst zelf een back-up opslaat.`;
   $('bdlg').returnValue='';$('bdlg').showModal()};
+let nieuwS=null;
+async function leesPdf(f,no){
+  if(plek!=='pmsg')return bsay((plek==='rmsg'?'Een rooster uit een PDF kan de app nog niet lezen.':'Een back-up is nooit een PDF. Een schema laad je in bij Jouw schema.')+no,1);
+  if(f.size>2e7)return bsay('Deze PDF is te groot. Hij mag hooguit 20 MB zijn.'+no,1);
+  if(!window.DecompressionStream)return bsay('Je browser is te oud om een PDF te lezen. Werk hem bij en probeer het opnieuw.'+no,1);
+  bsay('Je PDF wordt gelezen…');let R,o,pl;
+  try{const buf=await f.arrayBuffer();if(!bin(new Uint8Array(buf.slice(0,1024))).includes('%PDF-'))return bsay('Dit bestand is geen echte PDF, of het is beschadigd.'+no,1);R=await pdfRegels(buf)}
+  catch(e){return bsay((e.message==='slot'?'Deze PDF is beveiligd. Sla hem eerst op zonder beveiliging.':e.message==='groot'?'Deze PDF is te groot om te lezen.':'Deze PDF kon niet worden gelezen.')+no,1)}
+  if(R.join('').length<40)return bsay('In deze PDF staat geen leesbare tekst. Waarschijnlijk is het een scan of een foto, of het bestand is beschadigd.'+no,1);
+  try{o=leesSchema(R,f.name.replace(/\.pdf$/i,'').replace(/[_-]+/g,' '));pl=checkPlan(o.pl)}catch{}
+  if(!o?.aantal)return bsay('Ik herken in deze PDF geen trainingsschema. Kijk hieronder hoe een schema eruit moet zien.'+no,1);
+  if(!pl)return bsay('Het schema in deze PDF kan de app niet verwerken, bijvoorbeeld omdat het te lang is.'+no,1);
+  bsay('');nieuwS={pl,race:o.race!==S.race?o.race:null};
+  const ks=Object.keys(pl.weken).sort(),jr=k=>parse(k).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'}),n=o.aantal;
+  $('sdt').innerHTML=`<b>${esc(pl.naam)}</b>: ${ks.length} ${ks.length===1?'week':'weken'} en ${n} ${n===1?'training':'trainingen'}, van ${jr(ks[0])} tot en met ${jr(iso(add(parse(ks.at(-1)),6)))}.`+(o.gok?' <b>Let op:</b> in de PDF staan geen datums. De laatste week is daarom op je wedstrijd gezet.':'')+(nieuwS.race?` Je wedstrijddatum wordt ${jr(o.race)}.`:'')+(o.niet.length?` <b>${o.niet.length} ${o.niet.length===1?'dag is':'dagen zijn'} niet of niet helemaal herkend.</b>`:'')+' Kracht slaat de app over.';
+  $('sdl').innerHTML=(o.niet.length?`<h3>Niet herkend</h3><ul>${o.niet.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><h3>Wel herkend</h3>`:'')+`<ul>${ks.map(k=>{const t=pl.weken[k].t.filter(x=>!x.o);return`<li><b>${nf(parse(k))}</b> ${esc(pl.weken[k].n)}: ${t.length} ${t.length===1?'training':'trainingen'}, ${uur(t.reduce((s,x)=>s+mid(x.m)+(x.b||0),0))}</li>`}).join('')}</ul>`;
+  $('sdlg').returnValue='';$('sdlg').showModal();$('sdl').scrollTop=0}
+const schemaKlaar=pl=>{const n=neemSchema(pl);open=mvo=null;toast('');save();draw();return mis?0:bsay(`Je schema “${pl.naam}” is ingeladen, met ${Object.keys(pl.weken).length} weken. Je rooster is gelijk gebleven.${n?` Afgevinkte trainingen die meegingen: ${n}.`:''}`)};
+$('sno').onclick=()=>$('sdlg').close();$('sja').onclick=()=>$('sdlg').close('ja');
+$('sdlg').onclose=()=>{const q=nieuwS;nieuwS=null;if(!q)return;if($('sdlg').returnValue!=='ja')return bsay('Geannuleerd. Er is niets veranderd.');if(q.race){S.race=q.race;$('race').value=q.race}schemaKlaar(q.pl)};
 let nieuwR=null;
 $('rno').onclick=()=>$('rdlg').close();$('rja').onclick=()=>$('rdlg').close('ja');
 $('rdlg').onclose=()=>{const r=nieuwR;nieuwR=null;if(!r)return;if($('rdlg').returnValue!=='ja')return bsay('Geannuleerd. Er is niets veranderd.');
